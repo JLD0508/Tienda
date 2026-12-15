@@ -32,7 +32,7 @@
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 92px;
+      padding-bottom: 94px;
     }
 
     header {
@@ -45,6 +45,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
     }
 
     header h1 {
@@ -60,6 +61,7 @@
       background: var(--success-soft);
       color: var(--success);
       font-weight: 600;
+      white-space: nowrap;
     }
 
     main {
@@ -114,6 +116,38 @@
       font-weight: 700;
     }
 
+    .quick-register-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .pill-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .pill-tab-btn {
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      min-height: 44px;
+      padding: 8px;
+      border-radius: 11px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .pill-tab-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
     .sub-tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -131,7 +165,7 @@
       padding: 10px 8px;
       border-radius: 9px;
       font-weight: 700;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: var(--muted);
       cursor: pointer;
     }
@@ -171,6 +205,30 @@
       border-color: var(--primary);
     }
 
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      margin-bottom: 12px;
+      padding: 8px 10px;
+      background: var(--bg);
+      border-radius: 10px;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      min-height: 20px;
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .checkbox-row span {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
     .pay-toggle {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -204,12 +262,12 @@
 
     .btn {
       width: 100%;
-      min-height: 48px;
+      min-height: 50px;
       border: none;
-      border-radius: 11px;
+      border-radius: 12px;
       padding: 12px 16px;
       font-weight: 700;
-      font-size: 0.98rem;
+      font-size: 1rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -219,6 +277,16 @@
 
     .btn-primary {
       background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-sale {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-expense {
+      background: var(--danger);
       color: #fff;
     }
 
@@ -334,6 +402,52 @@
       font-size: 0.9rem;
     }
 
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(22, 24, 29, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border-radius: 16px;
+      padding: 18px;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+    }
+
+    .modal-card h3 {
+      margin: 0 0 12px 0;
+      font-size: 1.08rem;
+    }
+
+    .summary-box {
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.94rem;
+    }
+
+    .summary-row:last-child {
+      border-bottom: none;
+    }
+
     .toast {
       position: fixed;
       bottom: 84px;
@@ -348,7 +462,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease;
-      z-index: 50;
+      z-index: 70;
       max-width: 92%;
       text-align: center;
     }
@@ -397,12 +511,12 @@
 </head>
 <body>
   <header>
-    <h1>Tienda La Nueva</h1>
+    <h1 id="headerTitle">Tienda La Nueva</h1>
     <span class="status-pill" id="pendingSyncBadge">Local (IndexedDB)</span>
   </header>
 
   <main>
-    <!-- INICIO -->
+    <!-- 1. INICIO -->
     <section id="view-inicio" class="view active">
       <div class="grid-2" style="margin-bottom: 10px;">
         <div class="stat">
@@ -414,7 +528,7 @@
           <div class="value amount-warn" id="hoyFiado">$0</div>
         </div>
         <div class="stat">
-          <div class="label">Egresos (Hoy)</div>
+          <div class="label">Gastos (Hoy)</div>
           <div class="value amount-neg" id="hoyEgreso">$0</div>
         </div>
         <div class="stat">
@@ -423,89 +537,69 @@
         </div>
       </div>
 
+      <div class="quick-register-bar">
+        <button type="button" class="btn btn-sale" onclick="abrirRegistro('venta', 'inicio')">+ Venta</button>
+        <button type="button" class="btn btn-expense" onclick="abrirRegistro('gasto', 'inicio')">+ Gasto</button>
+      </div>
+
       <div class="card">
         <h3>Movimientos de hoy</h3>
         <div id="listaHoy"></div>
       </div>
     </section>
 
-    <!-- REGISTRO -->
-    <section id="view-registro" class="view">
-      <div class="sub-tabs">
-        <button class="sub-tab-btn active" data-subtab="venta">Venta</button>
-        <button class="sub-tab-btn" data-subtab="abono">Abono</button>
-        <button class="sub-tab-btn" data-subtab="egreso">Egreso</button>
+    <!-- 2. BALANCE -->
+    <section id="view-balance" class="view">
+      <div class="quick-register-bar">
+        <button type="button" class="btn btn-sale" onclick="abrirRegistro('venta', 'balance')">+ Venta</button>
+        <button type="button" class="btn btn-expense" onclick="abrirRegistro('gasto', 'balance')">+ Gasto</button>
       </div>
 
-      <!-- FORMULARIO VENTA -->
-      <div id="subtab-venta" class="card">
-        <h2>Registrar venta</h2>
-        <form id="formVenta">
-          <label for="ventaValor">Valor de la venta</label>
-          <input type="number" id="ventaValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 15000" required />
+      <div class="card">
+        <h2>Balance financiero</h2>
+        <label for="filtroBalance">Periodo</label>
+        <select id="filtroBalance">
+          <option value="hoy">Hoy</option>
+          <option value="semana">Últimos 7 días</option>
+          <option value="mes">Este mes</option>
+          <option value="todo">Todo el historial</option>
+        </select>
 
-          <label>Tipo de pago</label>
-          <div class="pay-toggle">
-            <button type="button" class="pay-option active-contado" id="btnContado">Contado</button>
-            <button type="button" class="pay-option" id="btnFiado">Fiado</button>
+        <div class="grid-2" style="margin-bottom: 10px;">
+          <div class="stat">
+            <div class="label">Ventas contado</div>
+            <div class="value amount-pos" id="balContado">$0</div>
           </div>
-
-          <div id="bloqueClienteVenta" class="hidden">
-            <label for="ventaCliente">Cliente (obligatorio para fiado)</label>
-            <div class="row-flex" style="margin-bottom: 12px;">
-              <select id="ventaCliente">
-                <option value="">Selecciona un cliente...</option>
-              </select>
-              <button type="button" class="btn btn-secondary btn-action" id="btnNuevoClienteRapido">+ Nuevo</button>
-            </div>
-
-            <div id="cajaNuevoCliente" class="hidden" style="background: var(--bg); padding: 12px; border-radius: 11px; margin-bottom: 12px;">
-              <label for="nuevoClienteNombre">Nombre del cliente</label>
-              <div class="row-flex">
-                <input type="text" id="nuevoClienteNombre" placeholder="Ej. Doña Marta" />
-                <button type="button" class="btn btn-primary btn-action" id="btnGuardarClienteRapido">Guardar</button>
-              </div>
-            </div>
+          <div class="stat">
+            <div class="label">Ventas fiadas</div>
+            <div class="value amount-warn" id="balFiado">$0</div>
           </div>
+          <div class="stat">
+            <div class="label">Abonos recibidos</div>
+            <div class="value" id="balAbonos">$0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Gastos</div>
+            <div class="value amount-neg" id="balEgresos">$0</div>
+          </div>
+        </div>
 
-          <button type="submit" class="btn btn-primary">Guardar venta</button>
-        </form>
+        <div class="stat">
+          <div class="label">Caja neta (Contado + Abonos − Gastos)</div>
+          <div class="value" id="balNeto">$0</div>
+        </div>
       </div>
 
-      <!-- FORMULARIO ABONO -->
-      <div id="subtab-abono" class="card hidden">
-        <h2>Registrar abono a deuda</h2>
-        <form id="formAbono">
-          <label for="abonoCliente">Cliente con saldo pendiente</label>
-          <select id="abonoCliente" required>
-            <option value="">Selecciona un cliente...</option>
-          </select>
-
-          <div class="meta" id="abonoSaldoInfo" style="margin-top: -6px; margin-bottom: 12px;"></div>
-
-          <label for="abonoValor">Valor del abono</label>
-          <input type="number" id="abonoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 5000" required />
-
-          <button type="submit" class="btn btn-primary">Registrar abono</button>
-        </form>
-      </div>
-
-      <!-- FORMULARIO EGRESO -->
-      <div id="subtab-egreso" class="card hidden">
-        <h2>Registrar egreso</h2>
-        <form id="formEgreso">
-          <label for="egresoConcepto">Concepto / motivo</label>
-          <input type="text" id="egresoConcepto" placeholder="Ej. Compra de hielo, aseo, servicio" required />
-
-          <label for="egresoValor">Valor del egreso</label>
-          <input type="number" id="egresoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 12000" required />
-
-          <button type="submit" class="btn btn-primary">Guardar egreso</button>
-        </form>
+      <div class="card">
+        <h3>Cartera activa por cobrar</h3>
+        <div class="stat">
+          <div class="label">Total fiado pendiente de clientes</div>
+          <div class="value amount-warn" id="balCartera">$0</div>
+        </div>
       </div>
     </section>
 
-    <!-- DEUDAS -->
+    <!-- 3. DEUDAS -->
     <section id="view-deudas" class="view">
       <div class="card">
         <h2>Clientes por cobrar</h2>
@@ -521,56 +615,197 @@
       </div>
     </section>
 
-    <!-- REPORTES -->
-    <section id="view-reportes" class="view">
-      <div class="card">
-        <h2>Resumen por periodo</h2>
-        <label for="filtroPeriodo">Rango</label>
-        <select id="filtroPeriodo">
-          <option value="hoy">Hoy</option>
-          <option value="semana">Últimos 7 días</option>
-          <option value="mes">Este mes</option>
-          <option value="todo">Todo el historial</option>
-        </select>
-
-        <div class="grid-2" style="margin-bottom: 10px;">
-          <div class="stat">
-            <div class="label">Contado</div>
-            <div class="value amount-pos" id="repContado">$0</div>
-          </div>
-          <div class="stat">
-            <div class="label">Fiado</div>
-            <div class="value amount-warn" id="repFiado">$0</div>
-          </div>
-          <div class="stat">
-            <div class="label">Abonos recibidos</div>
-            <div class="value" id="repAbonos">$0</div>
-          </div>
-          <div class="stat">
-            <div class="label">Egresos</div>
-            <div class="value amount-neg" id="repEgresos">$0</div>
-          </div>
-        </div>
-
-        <div class="stat" style="margin-bottom: 12px;">
-          <div class="label">Efectivo / caja neta (Contado + Abonos − Egresos)</div>
-          <div class="value" id="repBalance">$0</div>
-        </div>
-
-        <div id="listaReporte"></div>
+    <!-- 4. GESTIÓN -->
+    <section id="view-gestion" class="view">
+      <div class="pill-tabs">
+        <button type="button" class="pill-tab-btn active" data-gtab="registrar">Registrar</button>
+        <button type="button" class="pill-tab-btn" data-gtab="reportes">Reportes</button>
+        <button type="button" class="pill-tab-btn" data-gtab="config">Configuración</button>
       </div>
 
-      <div class="card">
-        <h3>Respaldo y datos locales</h3>
-        <div class="grid-2" style="margin-bottom: 10px;">
-          <button type="button" class="btn btn-secondary" id="btnExportar">Exportar JSON</button>
-          <button type="button" class="btn btn-secondary" id="btnImportarTrigger">Importar JSON</button>
+      <!-- SUBSECCIÓN GESTIÓN: REGISTRAR -->
+      <div id="gtab-registrar">
+        <div class="sub-tabs">
+          <button type="button" class="sub-tab-btn active" data-subtab="venta">Venta</button>
+          <button type="button" class="sub-tab-btn" data-subtab="gasto">Gasto</button>
+          <button type="button" class="sub-tab-btn" data-subtab="abono">Abono</button>
         </div>
-        <input type="file" id="inputImportar" accept="application/json,.json" class="hidden" />
-        <button type="button" class="btn btn-danger" id="btnResetTodo">Borrar datos locales</button>
+
+        <!-- FORMULARIO VENTA -->
+        <div id="subtab-venta" class="card">
+          <h2>Registrar venta</h2>
+          <form id="formVenta">
+            <label for="ventaValor">Valor de la venta</label>
+            <input type="number" id="ventaValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 15000" required />
+
+            <label>Tipo de pago</label>
+            <div class="pay-toggle">
+              <button type="button" class="pay-option active-contado" id="btnContado">Contado</button>
+              <button type="button" class="pay-option" id="btnFiado">Fiado</button>
+            </div>
+
+            <div id="bloqueClienteVenta" class="hidden">
+              <label for="ventaCliente">Cliente (obligatorio para fiado)</label>
+              <div class="row-flex" style="margin-bottom: 12px;">
+                <select id="ventaCliente">
+                  <option value="">Selecciona un cliente...</option>
+                </select>
+                <button type="button" class="btn btn-secondary btn-action" id="btnNuevoClienteRapido">+ Nuevo</button>
+              </div>
+
+              <div id="cajaNuevoCliente" class="hidden" style="background: var(--bg); padding: 12px; border-radius: 11px; margin-bottom: 12px;">
+                <label for="nuevoClienteNombre">Nombre del cliente</label>
+                <div class="row-flex">
+                  <input type="text" id="nuevoClienteNombre" placeholder="Ej. Doña Marta" />
+                  <button type="button" class="btn btn-primary btn-action" id="btnGuardarClienteRapido">Guardar</button>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-sale">Guardar venta</button>
+          </form>
+        </div>
+
+        <!-- FORMULARIO GASTO -->
+        <div id="subtab-gasto" class="card hidden">
+          <h2>Registrar gasto</h2>
+          <form id="formEgreso">
+            <label for="egresoConcepto">Concepto / motivo</label>
+            <input type="text" id="egresoConcepto" placeholder="Ej. Compra de hielo, aseo, servicio" required />
+
+            <label for="egresoValor">Valor del gasto</label>
+            <input type="number" id="egresoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 12000" required />
+
+            <button type="submit" class="btn btn-expense">Guardar gasto</button>
+          </form>
+        </div>
+
+        <!-- FORMULARIO ABONO -->
+        <div id="subtab-abono" class="card hidden">
+          <h2>Registrar abono a deuda</h2>
+          <form id="formAbono">
+            <label for="abonoCliente">Cliente con saldo pendiente</label>
+            <select id="abonoCliente" required>
+              <option value="">Selecciona un cliente...</option>
+            </select>
+
+            <div class="meta" id="abonoSaldoInfo" style="margin-top: -6px; margin-bottom: 12px;"></div>
+
+            <label for="abonoValor">Valor del abono</label>
+            <input type="number" id="abonoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 5000" required />
+
+            <button type="submit" class="btn btn-primary">Revisar y confirmar abono</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- SUBSECCIÓN GESTIÓN: REPORTES -->
+      <div id="gtab-reportes" class="hidden">
+        <div class="card">
+          <h2>Reporte detallado</h2>
+          <label for="filtroReporte">Periodo</label>
+          <select id="filtroReporte">
+            <option value="hoy">Hoy</option>
+            <option value="semana">Últimos 7 días</option>
+            <option value="mes">Este mes</option>
+            <option value="todo">Todo el historial</option>
+          </select>
+
+          <div class="grid-2" style="margin-bottom: 12px;">
+            <div class="stat">
+              <div class="label">Contado</div>
+              <div class="value amount-pos" id="repContado">$0</div>
+            </div>
+            <div class="stat">
+              <div class="label">Fiado</div>
+              <div class="value amount-warn" id="repFiado">$0</div>
+            </div>
+            <div class="stat">
+              <div class="label">Abonos</div>
+              <div class="value" id="repAbonos">$0</div>
+            </div>
+            <div class="stat">
+              <div class="label">Gastos</div>
+              <div class="value amount-neg" id="repEgresos">$0</div>
+            </div>
+          </div>
+
+          <h3>Historial de movimientos</h3>
+          <div id="listaReporte"></div>
+        </div>
+      </div>
+
+      <!-- SUBSECCIÓN GESTIÓN: CONFIGURACIÓN -->
+      <div id="gtab-config" class="hidden">
+        <div class="card">
+          <h2>Parámetros de la tienda y app</h2>
+          <form id="formConfig">
+            <label for="cfgNombreTienda">Nombre de la tienda</label>
+            <input type="text" id="cfgNombreTienda" placeholder="Tienda La Nueva" required />
+
+            <label for="cfgMoneda">Código de moneda</label>
+            <select id="cfgMoneda">
+              <option value="COP">COP ($)</option>
+              <option value="USD">USD ($)</option>
+              <option value="MXN">MXN ($)</option>
+            </select>
+
+            <label for="cfgDefaultPago">Tipo de pago por defecto al abrir Venta</label>
+            <select id="cfgDefaultPago">
+              <option value="contado">Contado</option>
+              <option value="fiado">Fiado</option>
+            </select>
+
+            <div class="checkbox-row">
+              <input type="checkbox" id="cfgConfirmarReset" checked />
+              <span>Pedir confirmación antes de borrar datos locales</span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Guardar configuración</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Respaldo y datos locales</h3>
+          <div class="grid-2" style="margin-bottom: 10px;">
+            <button type="button" class="btn btn-secondary" id="btnExportar">Exportar JSON</button>
+            <button type="button" class="btn btn-secondary" id="btnImportarTrigger">Importar JSON</button>
+          </div>
+          <input type="file" id="inputImportar" accept="application/json,.json" class="hidden" />
+          <button type="button" class="btn btn-danger" id="btnResetTodo">Borrar datos locales</button>
+        </div>
       </div>
     </section>
   </main>
+
+  <!-- MODAL DE CONFIRMACIÓN DE ABONO -->
+  <div id="modalConfirmAbono" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalAbonoTitle">
+    <div class="modal-card">
+      <h3 id="modalAbonoTitle">Confirmar abono</h3>
+      <div class="summary-box">
+        <div class="summary-row">
+          <span>Cliente</span>
+          <strong id="confAbonoCliente">—</strong>
+        </div>
+        <div class="summary-row">
+          <span>Saldo actual</span>
+          <strong id="confAbonoSaldoActual">$0</strong>
+        </div>
+        <div class="summary-row">
+          <span>Valor del abono</span>
+          <strong class="amount-pos" id="confAbonoValor">$0</strong>
+        </div>
+        <div class="summary-row">
+          <span>Nuevo saldo pendiente</span>
+          <strong class="amount-warn" id="confAbonoNuevoSaldo">$0</strong>
+        </div>
+      </div>
+      <div class="grid-2">
+        <button type="button" class="btn btn-secondary" id="btnCancelarAbono">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmarAbono">Confirmar abono</button>
+      </div>
+    </div>
+  </div>
 
   <div class="toast" id="toast"></div>
 
@@ -578,38 +813,51 @@
     <button class="nav-btn active" data-view="inicio">
       <span>Inicio</span>
     </button>
-    <button class="nav-btn" data-view="registro">
-      <span>Registro</span>
+    <button class="nav-btn" data-view="balance">
+      <span>Balance</span>
     </button>
     <button class="nav-btn" data-view="deudas">
       <span>Deudas</span>
     </button>
-    <button class="nav-btn" data-view="reportes">
-      <span>Reportes</span>
+    <button class="nav-btn" data-view="gestion">
+      <span>Gestión</span>
     </button>
   </nav>
 
   <script>
     const DB_NAME = "TiendaLaNuevaDB";
-    const DB_VERSION = 1;
-    const STORES = ["clientes", "ventas", "abonos", "egresos"];
+    const DB_VERSION = 2;
+    const STORES = ["clientes", "ventas", "abonos", "egresos", "config"];
+    const CONFIG_ID = "app_config";
 
     let db = null;
     let tipoPagoActual = "contado";
+    let pantallaAnteriorRegistro = null;
+    let abonoPendienteConfirmacion = null;
+    let appConfig = {
+      id: CONFIG_ID,
+      nombreTienda: "Tienda La Nueva",
+      moneda: "COP",
+      defaultPago: "contado",
+      confirmarReset: true
+    };
 
-    const money = (num) =>
-      new Intl.NumberFormat("es-CO", {
+    const money = (num) => {
+      const currency = appConfig.moneda || "COP";
+      const locale = currency === "USD" ? "en-US" : currency === "MXN" ? "es-MX" : "es-CO";
+      return new Intl.NumberFormat(locale, {
         style: "currency",
-        currency: "COP",
+        currency,
         maximumFractionDigits: 0
       }).format(Number(num || 0));
+    };
 
     function showToast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
     }
 
     function openDB() {
@@ -637,6 +885,15 @@
       });
     }
 
+    function getItem(storeName, id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readonly");
+        const req = tx.objectStore(storeName).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
     function getAllItems(storeName) {
       return new Promise((resolve, reject) => {
         const tx = db.transaction(storeName, "readonly");
@@ -646,10 +903,11 @@
       });
     }
 
-    function clearAllStores() {
+    function clearDataStores() {
       return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORES, "readwrite");
-        for (const storeName of STORES) {
+        const dataStores = ["clientes", "ventas", "abonos", "egresos"];
+        const tx = db.transaction(dataStores, "readwrite");
+        for (const storeName of dataStores) {
           tx.objectStore(storeName).clear();
         }
         tx.oncomplete = () => resolve();
@@ -687,6 +945,25 @@
         return d.getTime();
       }
       return 0;
+    }
+
+    async function cargarConfig() {
+      const saved = await getItem("config", CONFIG_ID);
+      if (saved) {
+        appConfig = { ...appConfig, ...saved };
+      }
+      aplicarConfigAUI();
+    }
+
+    function aplicarConfigAUI() {
+      const titulo = appConfig.nombreTienda || "Tienda La Nueva";
+      document.title = `${titulo} — Gestión`;
+      document.getElementById("headerTitle").textContent = titulo;
+      document.getElementById("cfgNombreTienda").value = titulo;
+      document.getElementById("cfgMoneda").value = appConfig.moneda || "COP";
+      document.getElementById("cfgDefaultPago").value = appConfig.defaultPago || "contado";
+      document.getElementById("cfgConfirmarReset").checked = appConfig.confirmarReset !== false;
+      setTipoPago(appConfig.defaultPago || "contado");
     }
 
     async function calcularSaldosClientes() {
@@ -777,6 +1054,24 @@
       });
     }
 
+    function resumirPeriodo(ventas, abonos, egresos, desde) {
+      const vP = ventas.filter((v) => v.createdAt >= desde);
+      const aP = abonos.filter((a) => a.createdAt >= desde);
+      const eP = egresos.filter((e) => e.createdAt >= desde);
+
+      const contado = vP
+        .filter((v) => v.tipoPago === "contado")
+        .reduce((acc, v) => acc + Number(v.valor || 0), 0);
+      const fiado = vP
+        .filter((v) => v.tipoPago === "fiado")
+        .reduce((acc, v) => acc + Number(v.valor || 0), 0);
+      const abonosSum = aP.reduce((acc, a) => acc + Number(a.valor || 0), 0);
+      const egresosSum = eP.reduce((acc, e) => acc + Number(e.valor || 0), 0);
+      const neto = contado + abonosSum - egresosSum;
+
+      return { contado, fiado, abonos: abonosSum, egresos: egresosSum, neto, vP, aP, eP };
+    }
+
     async function renderTodo() {
       const [clientes, ventas, abonos, egresos] = await Promise.all([
         getAllItems("clientes"),
@@ -787,6 +1082,7 @@
 
       const mapaClientes = Object.fromEntries(clientes.map((c) => [c.id, c.nombre]));
       const clientesConSaldo = await calcularSaldosClientes();
+      const totalPorCobrar = clientesConSaldo.reduce((acc, c) => acc + c.saldo, 0);
 
       const pendientes = [...clientes, ...ventas, ...abonos, ...egresos].filter(
         (x) => x.sincronizado === false
@@ -794,29 +1090,16 @@
       document.getElementById("pendingSyncBadge").textContent =
         pendientes > 0 ? `Local · ${pendientes} sin nube` : "Local al día";
 
-      const hoyStart = startOfToday();
-      const ventasHoy = ventas.filter((v) => v.createdAt >= hoyStart);
-      const abonosHoy = abonos.filter((a) => a.createdAt >= hoyStart);
-      const egresosHoy = egresos.filter((e) => e.createdAt >= hoyStart);
-
-      const sumContadoHoy = ventasHoy
-        .filter((v) => v.tipoPago === "contado")
-        .reduce((acc, v) => acc + Number(v.valor || 0), 0);
-      const sumFiadoHoy = ventasHoy
-        .filter((v) => v.tipoPago === "fiado")
-        .reduce((acc, v) => acc + Number(v.valor || 0), 0);
-      const sumEgresoHoy = egresosHoy.reduce((acc, e) => acc + Number(e.valor || 0), 0);
-      const totalPorCobrar = clientesConSaldo.reduce((acc, c) => acc + c.saldo, 0);
-
-      document.getElementById("hoyContado").textContent = money(sumContadoHoy);
-      document.getElementById("hoyFiado").textContent = money(sumFiadoHoy);
-      document.getElementById("hoyEgreso").textContent = money(sumEgresoHoy);
+      // 1. INICIO
+      const hoy = resumirPeriodo(ventas, abonos, egresos, startOfToday());
+      document.getElementById("hoyContado").textContent = money(hoy.contado);
+      document.getElementById("hoyFiado").textContent = money(hoy.fiado);
+      document.getElementById("hoyEgreso").textContent = money(hoy.egresos);
       document.getElementById("totalPorCobrar").textContent = money(totalPorCobrar);
 
       const movsHoy = [
-        ...ventasHoy.map((v) => ({
+        ...hoy.vP.map((v) => ({
           ...v,
-          kind: "venta",
           title:
             v.tipoPago === "fiado"
               ? `Venta fiada · ${mapaClientes[v.clienteId] || "Cliente"}`
@@ -826,20 +1109,18 @@
           amountClass: v.tipoPago === "fiado" ? "amount-warn" : "amount-pos",
           sign: "+"
         })),
-        ...abonosHoy.map((a) => ({
+        ...hoy.aP.map((a) => ({
           ...a,
-          kind: "abono",
           title: `Abono · ${mapaClientes[a.clienteId] || "Cliente"}`,
           badge: "ABONO",
           badgeClass: "badge-abono",
           amountClass: "amount-pos",
           sign: "+"
         })),
-        ...egresosHoy.map((e) => ({
+        ...hoy.eP.map((e) => ({
           ...e,
-          kind: "egreso",
-          title: e.concepto || "Egreso",
-          badge: "EGRESO",
+          title: e.concepto || "Gasto",
+          badge: "GASTO",
           badgeClass: "badge-egreso",
           amountClass: "amount-neg",
           sign: "-"
@@ -847,12 +1128,11 @@
       ].sort((a, b) => b.createdAt - a.createdAt);
 
       const listaHoyEl = document.getElementById("listaHoy");
-      if (!movsHoy.length) {
-        listaHoyEl.innerHTML = `<div class="empty">Aún no hay movimientos registrados hoy.</div>`;
-      } else {
-        listaHoyEl.innerHTML = movsHoy
-          .map(
-            (m) => `
+      listaHoyEl.innerHTML = !movsHoy.length
+        ? `<div class="empty">Aún no hay movimientos registrados hoy.</div>`
+        : movsHoy
+            .map(
+              (m) => `
           <div class="list-item">
             <div>
               <div><strong>${m.title}</strong><span class="badge ${m.badgeClass}">${m.badge}</span></div>
@@ -861,18 +1141,27 @@
             <div class="${m.amountClass}">${m.sign}${money(m.valor)}</div>
           </div>
         `
-          )
-          .join("");
-      }
+            )
+            .join("");
 
+      // 2. BALANCE
+      const balPeriodo = document.getElementById("filtroBalance").value;
+      const bal = resumirPeriodo(ventas, abonos, egresos, startOfPeriod(balPeriodo));
+      document.getElementById("balContado").textContent = money(bal.contado);
+      document.getElementById("balFiado").textContent = money(bal.fiado);
+      document.getElementById("balAbonos").textContent = money(bal.abonos);
+      document.getElementById("balEgresos").textContent = money(bal.egresos);
+      document.getElementById("balNeto").textContent = money(bal.neto);
+      document.getElementById("balCartera").textContent = money(totalPorCobrar);
+
+      // 3. DEUDAS
       const listaDeudasEl = document.getElementById("listaDeudas");
       const deudores = clientesConSaldo.filter((c) => c.saldo > 0);
-      if (!deudores.length) {
-        listaDeudasEl.innerHTML = `<div class="empty">No hay clientes con saldo pendiente.</div>`;
-      } else {
-        listaDeudasEl.innerHTML = deudores
-          .map(
-            (c) => `
+      listaDeudasEl.innerHTML = !deudores.length
+        ? `<div class="empty">No hay clientes con saldo pendiente.</div>`
+        : deudores
+            .map(
+              (c) => `
           <div class="list-item">
             <div>
               <div><strong>${c.nombre}</strong></div>
@@ -884,35 +1173,19 @@
             </div>
           </div>
         `
-          )
-          .join("");
-      }
+            )
+            .join("");
 
-      const periodo = document.getElementById("filtroPeriodo").value;
-      const desde = startOfPeriod(periodo);
+      // 4. GESTIÓN -> REPORTES
+      const repPeriodo = document.getElementById("filtroReporte").value;
+      const rep = resumirPeriodo(ventas, abonos, egresos, startOfPeriod(repPeriodo));
+      document.getElementById("repContado").textContent = money(rep.contado);
+      document.getElementById("repFiado").textContent = money(rep.fiado);
+      document.getElementById("repAbonos").textContent = money(rep.abonos);
+      document.getElementById("repEgresos").textContent = money(rep.egresos);
 
-      const vPeriodo = ventas.filter((v) => v.createdAt >= desde);
-      const aPeriodo = abonos.filter((a) => a.createdAt >= desde);
-      const ePeriodo = egresos.filter((e) => e.createdAt >= desde);
-
-      const repContado = vPeriodo
-        .filter((v) => v.tipoPago === "contado")
-        .reduce((acc, v) => acc + Number(v.valor || 0), 0);
-      const repFiado = vPeriodo
-        .filter((v) => v.tipoPago === "fiado")
-        .reduce((acc, v) => acc + Number(v.valor || 0), 0);
-      const repAbonos = aPeriodo.reduce((acc, a) => acc + Number(a.valor || 0), 0);
-      const repEgresos = ePeriodo.reduce((acc, e) => acc + Number(e.valor || 0), 0);
-      const repBalance = repContado + repAbonos - repEgresos;
-
-      document.getElementById("repContado").textContent = money(repContado);
-      document.getElementById("repFiado").textContent = money(repFiado);
-      document.getElementById("repAbonos").textContent = money(repAbonos);
-      document.getElementById("repEgresos").textContent = money(repEgresos);
-      document.getElementById("repBalance").textContent = money(repBalance);
-
-      const movsPeriodo = [
-        ...vPeriodo.map((v) => ({
+      const movsRep = [
+        ...rep.vP.map((v) => ({
           ...v,
           title:
             v.tipoPago === "fiado"
@@ -923,7 +1196,7 @@
           amountClass: v.tipoPago === "fiado" ? "amount-warn" : "amount-pos",
           sign: "+"
         })),
-        ...aPeriodo.map((a) => ({
+        ...rep.aP.map((a) => ({
           ...a,
           title: `Abono · ${mapaClientes[a.clienteId] || "Cliente"}`,
           badge: "ABONO",
@@ -931,10 +1204,10 @@
           amountClass: "amount-pos",
           sign: "+"
         })),
-        ...ePeriodo.map((e) => ({
+        ...rep.eP.map((e) => ({
           ...e,
-          title: e.concepto || "Egreso",
-          badge: "EGRESO",
+          title: e.concepto || "Gasto",
+          badge: "GASTO",
           badgeClass: "badge-egreso",
           amountClass: "amount-neg",
           sign: "-"
@@ -942,12 +1215,11 @@
       ].sort((a, b) => b.createdAt - a.createdAt);
 
       const listaReporteEl = document.getElementById("listaReporte");
-      if (!movsPeriodo.length) {
-        listaReporteEl.innerHTML = `<div class="empty">Sin movimientos en este periodo.</div>`;
-      } else {
-        listaReporteEl.innerHTML = movsPeriodo
-          .map(
-            (m) => `
+      listaReporteEl.innerHTML = !movsRep.length
+        ? `<div class="empty">Sin movimientos en este periodo.</div>`
+        : movsRep
+            .map(
+              (m) => `
           <div class="list-item">
             <div>
               <div><strong>${m.title}</strong><span class="badge ${m.badgeClass}">${m.badge}</span></div>
@@ -956,14 +1228,16 @@
             <div class="${m.amountClass}">${m.sign}${money(m.valor)}</div>
           </div>
         `
-          )
-          .join("");
-      }
+            )
+            .join("");
 
       await refrescarSelectoresClientes();
     }
 
-    function cambiarVista(viewName) {
+    function cambiarVista(viewName, limpiarOrigen = true) {
+      if (limpiarOrigen && viewName !== "gestion") {
+        pantallaAnteriorRegistro = null;
+      }
       document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
       document.getElementById(`view-${viewName}`).classList.add("active");
       document.querySelectorAll(".nav-btn").forEach((b) => {
@@ -972,22 +1246,56 @@
       renderTodo();
     }
 
+    function cambiarGestionTab(gtabName) {
+      document.querySelectorAll(".pill-tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.gtab === gtabName);
+      });
+      for (const tab of ["registrar", "reportes", "config"]) {
+        document.getElementById(`gtab-${tab}`).classList.toggle("hidden", tab !== gtabName);
+      }
+    }
+
     function cambiarSubtab(subName) {
       document.querySelectorAll(".sub-tab-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.subtab === subName);
       });
-      for (const tab of ["venta", "abono", "egreso"]) {
+      for (const tab of ["venta", "gasto", "abono"]) {
         document.getElementById(`subtab-${tab}`).classList.toggle("hidden", tab !== subName);
       }
     }
 
+    window.abrirRegistro = async function (tipo, origen = null) {
+      pantallaAnteriorRegistro = origen;
+      cambiarVista("gestion", false);
+      cambiarGestionTab("registrar");
+      cambiarSubtab(tipo);
+      if (tipo === "venta") {
+        document.getElementById("ventaValor").focus();
+      } else if (tipo === "gasto") {
+        document.getElementById("egresoConcepto").focus();
+      }
+    };
+
     window.irAAbonar = async function (clienteId) {
-      cambiarVista("registro");
+      pantallaAnteriorRegistro = "deudas";
+      cambiarVista("gestion", false);
+      cambiarGestionTab("registrar");
       cambiarSubtab("abono");
       await refrescarSelectoresClientes();
       document.getElementById("abonoCliente").value = clienteId;
       actualizarInfoAbono();
     };
+
+    function volverTrasRegistro(mensaje) {
+      showToast(mensaje);
+      const destino = pantallaAnteriorRegistro;
+      pantallaAnteriorRegistro = null;
+      if (destino === "inicio" || destino === "balance" || destino === "deudas") {
+        cambiarVista(destino, false);
+      } else {
+        renderTodo();
+      }
+    }
 
     function setTipoPago(tipo) {
       tipoPagoActual = tipo;
@@ -1002,6 +1310,10 @@
 
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => cambiarVista(btn.dataset.view));
+    });
+
+    document.querySelectorAll(".pill-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => cambiarGestionTab(btn.dataset.gtab));
     });
 
     document.querySelectorAll(".sub-tab-btn").forEach((btn) => {
@@ -1071,8 +1383,9 @@
       if (tipoPagoActual === "fiado") {
         document.getElementById("ventaCliente").value = "";
       }
-      showToast(tipoPagoActual === "fiado" ? "Venta fiada registrada" : "Venta de contado registrada");
-      await renderTodo();
+      volverTrasRegistro(
+        tipoPagoActual === "fiado" ? "Venta fiada registrada" : "Venta de contado registrada"
+      );
     });
 
     document.getElementById("abonoCliente").addEventListener("change", actualizarInfoAbono);
@@ -1092,20 +1405,47 @@
 
       const clientes = await calcularSaldosClientes();
       const cliente = clientes.find((c) => c.id === clienteId);
-      if (cliente && valor > cliente.saldo) {
+      if (!cliente || cliente.saldo <= 0) {
+        showToast("El cliente no tiene saldo pendiente");
+        return;
+      }
+      if (valor > cliente.saldo) {
         showToast(`El abono supera el saldo (${money(cliente.saldo)})`);
         return;
       }
 
+      abonoPendienteConfirmacion = {
+        clienteId,
+        clienteNombre: cliente.nombre,
+        saldoActual: cliente.saldo,
+        valor,
+        nuevoSaldo: cliente.saldo - valor
+      };
+
+      document.getElementById("confAbonoCliente").textContent = cliente.nombre;
+      document.getElementById("confAbonoSaldoActual").textContent = money(cliente.saldo);
+      document.getElementById("confAbonoValor").textContent = money(valor);
+      document.getElementById("confAbonoNuevoSaldo").textContent = money(cliente.saldo - valor);
+      document.getElementById("modalConfirmAbono").classList.remove("hidden");
+    });
+
+    document.getElementById("btnCancelarAbono").addEventListener("click", () => {
+      abonoPendienteConfirmacion = null;
+      document.getElementById("modalConfirmAbono").classList.add("hidden");
+    });
+
+    document.getElementById("btnConfirmarAbono").addEventListener("click", async () => {
+      if (!abonoPendienteConfirmacion) return;
+      const { clienteId, valor } = abonoPendienteConfirmacion;
       await putItem("abonos", {
         ...createRecordBase(),
         clienteId,
         valor
       });
-
+      abonoPendienteConfirmacion = null;
+      document.getElementById("modalConfirmAbono").classList.add("hidden");
       document.getElementById("abonoValor").value = "";
-      showToast("Abono registrado");
-      await renderTodo();
+      volverTrasRegistro("Abono confirmado y registrado");
     });
 
     document.getElementById("formEgreso").addEventListener("submit", async (e) => {
@@ -1113,7 +1453,7 @@
       const concepto = document.getElementById("egresoConcepto").value.trim();
       const valor = Number(document.getElementById("egresoValor").value);
       if (!concepto) {
-        showToast("Escribe el concepto del egreso");
+        showToast("Escribe el concepto del gasto");
         return;
       }
       if (!valor || valor <= 0) {
@@ -1129,11 +1469,26 @@
 
       document.getElementById("egresoConcepto").value = "";
       document.getElementById("egresoValor").value = "";
-      showToast("Egreso registrado");
+      volverTrasRegistro("Gasto registrado");
+    });
+
+    document.getElementById("formConfig").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      appConfig = {
+        id: CONFIG_ID,
+        nombreTienda: document.getElementById("cfgNombreTienda").value.trim() || "Tienda La Nueva",
+        moneda: document.getElementById("cfgMoneda").value,
+        defaultPago: document.getElementById("cfgDefaultPago").value,
+        confirmarReset: document.getElementById("cfgConfirmarReset").checked
+      };
+      await putItem("config", appConfig);
+      aplicarConfigAUI();
+      showToast("Configuración guardada");
       await renderTodo();
     });
 
-    document.getElementById("filtroPeriodo").addEventListener("change", renderTodo);
+    document.getElementById("filtroBalance").addEventListener("change", renderTodo);
+    document.getElementById("filtroReporte").addEventListener("change", renderTodo);
 
     document.getElementById("btnExportar").addEventListener("click", async () => {
       const [clientes, ventas, abonos, egresos] = await Promise.all([
@@ -1145,6 +1500,7 @@
       const payload = {
         app: "TiendaLaNueva",
         exportedAt: new Date().toISOString(),
+        config: appConfig,
         data: { clientes, ventas, abonos, egresos }
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -1168,13 +1524,18 @@
         const text = await file.text();
         const parsed = JSON.parse(text);
         const src = parsed.data || parsed;
-        for (const storeName of STORES) {
+        for (const storeName of ["clientes", "ventas", "abonos", "egresos"]) {
           const items = Array.isArray(src[storeName]) ? src[storeName] : [];
           for (const item of items) {
             if (item && item.id) {
               await putItem(storeName, item);
             }
           }
+        }
+        if (parsed.config) {
+          appConfig = { ...appConfig, ...parsed.config, id: CONFIG_ID };
+          await putItem("config", appConfig);
+          aplicarConfigAUI();
         }
         e.target.value = "";
         showToast("Respaldo importado correctamente");
@@ -1185,14 +1546,17 @@
     });
 
     document.getElementById("btnResetTodo").addEventListener("click", async () => {
-      if (!confirm("¿Seguro que deseas borrar todos los datos locales de la tienda?")) return;
-      await clearAllStores();
+      if (appConfig.confirmarReset !== false) {
+        if (!confirm("¿Seguro que deseas borrar todos los datos locales de la tienda?")) return;
+      }
+      await clearDataStores();
       showToast("Datos locales borrados");
       await renderTodo();
     });
 
     (async function init() {
       db = await openDB();
+      await cargarConfig();
       await renderTodo();
     })();
   </script>
