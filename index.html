@@ -125,7 +125,7 @@
 
     .pill-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: 1fr 1fr;
       gap: 8px;
       margin-bottom: 12px;
     }
@@ -133,11 +133,11 @@
     .pill-tab-btn {
       border: 1.5px solid var(--border);
       background: var(--card);
-      min-height: 44px;
+      min-height: 46px;
       padding: 8px;
       border-radius: 11px;
       font-weight: 700;
-      font-size: 0.86rem;
+      font-size: 0.9rem;
       color: var(--muted);
       cursor: pointer;
     }
@@ -146,34 +146,6 @@
       border-color: var(--primary);
       background: var(--primary-soft);
       color: var(--primary);
-    }
-
-    .sub-tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      background: var(--bg);
-      padding: 5px;
-      border-radius: 12px;
-      margin-bottom: 12px;
-    }
-
-    .sub-tab-btn {
-      border: none;
-      background: transparent;
-      min-height: 44px;
-      padding: 10px 8px;
-      border-radius: 9px;
-      font-weight: 700;
-      font-size: 0.88rem;
-      color: var(--muted);
-      cursor: pointer;
-    }
-
-    .sub-tab-btn.active {
-      background: var(--card);
-      color: var(--primary);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     }
 
     label {
@@ -310,6 +282,17 @@
       flex-shrink: 0;
     }
 
+    .btn-close-panel {
+      width: auto;
+      min-width: 84px;
+      min-height: 38px;
+      padding: 6px 12px;
+      font-size: 0.86rem;
+      border-radius: 9px;
+      background: var(--bg);
+      color: var(--muted);
+    }
+
     .row-flex {
       display: flex;
       gap: 8px;
@@ -320,6 +303,21 @@
       margin-bottom: 0;
       flex: 1;
       min-width: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 1.08rem;
     }
 
     .list-item {
@@ -407,20 +405,27 @@
       inset: 0;
       background: rgba(22, 24, 29, 0.55);
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: center;
-      padding: 16px;
+      padding: 12px;
       z-index: 60;
+    }
+
+    .modal-backdrop.center {
+      align-items: center;
+      z-index: 65;
     }
 
     .modal-card {
       width: 100%;
-      max-width: 440px;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
       background: var(--card);
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 18px;
       border: 1px solid var(--border);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
     }
 
     .modal-card h3 {
@@ -439,7 +444,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 0;
+      padding: 7px 0;
       border-bottom: 1px solid var(--border);
       font-size: 0.94rem;
     }
@@ -462,7 +467,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease;
-      z-index: 70;
+      z-index: 80;
       max-width: 92%;
       text-align: center;
     }
@@ -538,8 +543,8 @@
       </div>
 
       <div class="quick-register-bar">
-        <button type="button" class="btn btn-sale" onclick="abrirRegistro('venta', 'inicio')">+ Venta</button>
-        <button type="button" class="btn btn-expense" onclick="abrirRegistro('gasto', 'inicio')">+ Gasto</button>
+        <button type="button" class="btn btn-sale" onclick="abrirPanelVenta()">+ Nueva venta</button>
+        <button type="button" class="btn btn-expense" onclick="abrirPanelGasto()">+ Nuevo gasto</button>
       </div>
 
       <div class="card">
@@ -551,8 +556,8 @@
     <!-- 2. BALANCE -->
     <section id="view-balance" class="view">
       <div class="quick-register-bar">
-        <button type="button" class="btn btn-sale" onclick="abrirRegistro('venta', 'balance')">+ Venta</button>
-        <button type="button" class="btn btn-expense" onclick="abrirRegistro('gasto', 'balance')">+ Gasto</button>
+        <button type="button" class="btn btn-sale" onclick="abrirPanelVenta()">+ Nueva venta</button>
+        <button type="button" class="btn btn-expense" onclick="abrirPanelGasto()">+ Nuevo gasto</button>
       </div>
 
       <div class="card">
@@ -617,90 +622,22 @@
 
     <!-- 4. GESTIÓN -->
     <section id="view-gestion" class="view">
+      <div class="card">
+        <h2>Acciones rápidas</h2>
+        <div class="quick-register-bar" style="margin-bottom: 10px;">
+          <button type="button" class="btn btn-sale" onclick="abrirPanelVenta()">+ Nueva venta</button>
+          <button type="button" class="btn btn-expense" onclick="abrirPanelGasto()">+ Nuevo gasto</button>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="abrirPanelAbono()">Registrar abono a deuda</button>
+      </div>
+
       <div class="pill-tabs">
-        <button type="button" class="pill-tab-btn active" data-gtab="registrar">Registrar</button>
-        <button type="button" class="pill-tab-btn" data-gtab="reportes">Reportes</button>
+        <button type="button" class="pill-tab-btn active" data-gtab="reportes">Reportes</button>
         <button type="button" class="pill-tab-btn" data-gtab="config">Configuración</button>
       </div>
 
-      <!-- SUBSECCIÓN GESTIÓN: REGISTRAR -->
-      <div id="gtab-registrar">
-        <div class="sub-tabs">
-          <button type="button" class="sub-tab-btn active" data-subtab="venta">Venta</button>
-          <button type="button" class="sub-tab-btn" data-subtab="gasto">Gasto</button>
-          <button type="button" class="sub-tab-btn" data-subtab="abono">Abono</button>
-        </div>
-
-        <!-- FORMULARIO VENTA -->
-        <div id="subtab-venta" class="card">
-          <h2>Registrar venta</h2>
-          <form id="formVenta">
-            <label for="ventaValor">Valor de la venta</label>
-            <input type="number" id="ventaValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 15000" required />
-
-            <label>Tipo de pago</label>
-            <div class="pay-toggle">
-              <button type="button" class="pay-option active-contado" id="btnContado">Contado</button>
-              <button type="button" class="pay-option" id="btnFiado">Fiado</button>
-            </div>
-
-            <div id="bloqueClienteVenta" class="hidden">
-              <label for="ventaCliente">Cliente (obligatorio para fiado)</label>
-              <div class="row-flex" style="margin-bottom: 12px;">
-                <select id="ventaCliente">
-                  <option value="">Selecciona un cliente...</option>
-                </select>
-                <button type="button" class="btn btn-secondary btn-action" id="btnNuevoClienteRapido">+ Nuevo</button>
-              </div>
-
-              <div id="cajaNuevoCliente" class="hidden" style="background: var(--bg); padding: 12px; border-radius: 11px; margin-bottom: 12px;">
-                <label for="nuevoClienteNombre">Nombre del cliente</label>
-                <div class="row-flex">
-                  <input type="text" id="nuevoClienteNombre" placeholder="Ej. Doña Marta" />
-                  <button type="button" class="btn btn-primary btn-action" id="btnGuardarClienteRapido">Guardar</button>
-                </div>
-              </div>
-            </div>
-
-            <button type="submit" class="btn btn-sale">Guardar venta</button>
-          </form>
-        </div>
-
-        <!-- FORMULARIO GASTO -->
-        <div id="subtab-gasto" class="card hidden">
-          <h2>Registrar gasto</h2>
-          <form id="formEgreso">
-            <label for="egresoConcepto">Concepto / motivo</label>
-            <input type="text" id="egresoConcepto" placeholder="Ej. Compra de hielo, aseo, servicio" required />
-
-            <label for="egresoValor">Valor del gasto</label>
-            <input type="number" id="egresoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 12000" required />
-
-            <button type="submit" class="btn btn-expense">Guardar gasto</button>
-          </form>
-        </div>
-
-        <!-- FORMULARIO ABONO -->
-        <div id="subtab-abono" class="card hidden">
-          <h2>Registrar abono a deuda</h2>
-          <form id="formAbono">
-            <label for="abonoCliente">Cliente con saldo pendiente</label>
-            <select id="abonoCliente" required>
-              <option value="">Selecciona un cliente...</option>
-            </select>
-
-            <div class="meta" id="abonoSaldoInfo" style="margin-top: -6px; margin-bottom: 12px;"></div>
-
-            <label for="abonoValor">Valor del abono</label>
-            <input type="number" id="abonoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 5000" required />
-
-            <button type="submit" class="btn btn-primary">Revisar y confirmar abono</button>
-          </form>
-        </div>
-      </div>
-
       <!-- SUBSECCIÓN GESTIÓN: REPORTES -->
-      <div id="gtab-reportes" class="hidden">
+      <div id="gtab-reportes">
         <div class="card">
           <h2>Reporte detallado</h2>
           <label for="filtroReporte">Periodo</label>
@@ -750,7 +687,7 @@
               <option value="MXN">MXN ($)</option>
             </select>
 
-            <label for="cfgDefaultPago">Tipo de pago por defecto al abrir Venta</label>
+            <label for="cfgDefaultPago">Tipo de pago por defecto en Nueva venta</label>
             <select id="cfgDefaultPago">
               <option value="contado">Contado</option>
               <option value="fiado">Fiado</option>
@@ -778,8 +715,90 @@
     </section>
   </main>
 
+  <!-- PANEL INDEPENDIENTE: NUEVA VENTA -->
+  <div id="panelVenta" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="titlePanelVenta">
+    <div class="modal-card">
+      <div class="panel-header">
+        <h2 id="titlePanelVenta">Nueva venta</h2>
+        <button type="button" class="btn btn-close-panel" onclick="cerrarPaneles()">Volver</button>
+      </div>
+      <form id="formVenta">
+        <label for="ventaValor">Valor de la venta</label>
+        <input type="number" id="ventaValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 15000" required />
+
+        <label>Tipo de pago</label>
+        <div class="pay-toggle">
+          <button type="button" class="pay-option active-contado" id="btnContado">Contado</button>
+          <button type="button" class="pay-option" id="btnFiado">Fiado</button>
+        </div>
+
+        <div id="bloqueClienteVenta" class="hidden">
+          <label for="ventaCliente">Cliente (obligatorio para fiado)</label>
+          <div class="row-flex" style="margin-bottom: 12px;">
+            <select id="ventaCliente">
+              <option value="">Selecciona un cliente...</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-action" id="btnNuevoClienteRapido">+ Nuevo</button>
+          </div>
+
+          <div id="cajaNuevoCliente" class="hidden" style="background: var(--bg); padding: 12px; border-radius: 11px; margin-bottom: 12px;">
+            <label for="nuevoClienteNombre">Nombre del cliente</label>
+            <div class="row-flex">
+              <input type="text" id="nuevoClienteNombre" placeholder="Ej. Doña Marta" />
+              <button type="button" class="btn btn-primary btn-action" id="btnGuardarClienteRapido">Guardar</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-sale">Guardar venta</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- PANEL INDEPENDIENTE: NUEVO GASTO -->
+  <div id="panelGasto" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="titlePanelGasto">
+    <div class="modal-card">
+      <div class="panel-header">
+        <h2 id="titlePanelGasto">Nuevo gasto</h2>
+        <button type="button" class="btn btn-close-panel" onclick="cerrarPaneles()">Volver</button>
+      </div>
+      <form id="formEgreso">
+        <label for="egresoConcepto">Concepto / motivo</label>
+        <input type="text" id="egresoConcepto" placeholder="Ej. Compra de hielo, aseo, servicio" required />
+
+        <label for="egresoValor">Valor del gasto</label>
+        <input type="number" id="egresoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 12000" required />
+
+        <button type="submit" class="btn btn-expense">Guardar gasto</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- PANEL INDEPENDIENTE: ABONO A DEUDA -->
+  <div id="panelAbono" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="titlePanelAbono">
+    <div class="modal-card">
+      <div class="panel-header">
+        <h2 id="titlePanelAbono">Registrar abono</h2>
+        <button type="button" class="btn btn-close-panel" onclick="cerrarPaneles()">Volver</button>
+      </div>
+      <form id="formAbono">
+        <label for="abonoCliente">Cliente con saldo pendiente</label>
+        <select id="abonoCliente" required>
+          <option value="">Selecciona un cliente...</option>
+        </select>
+
+        <div class="meta" id="abonoSaldoInfo" style="margin-top: -6px; margin-bottom: 12px;"></div>
+
+        <label for="abonoValor">Valor del abono</label>
+        <input type="number" id="abonoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 5000" required />
+
+        <button type="submit" class="btn btn-primary">Revisar y confirmar abono</button>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL DE CONFIRMACIÓN DE ABONO -->
-  <div id="modalConfirmAbono" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalAbonoTitle">
+  <div id="modalConfirmAbono" class="modal-backdrop center hidden" role="dialog" aria-modal="true" aria-labelledby="modalAbonoTitle">
     <div class="modal-card">
       <h3 id="modalAbonoTitle">Confirmar abono</h3>
       <div class="summary-box">
@@ -832,7 +851,6 @@
 
     let db = null;
     let tipoPagoActual = "contado";
-    let pantallaAnteriorRegistro = null;
     let abonoPendienteConfirmacion = null;
     let appConfig = {
       id: CONFIG_ID,
@@ -1169,7 +1187,7 @@
             </div>
             <div class="debt-right">
               <span class="amount-warn">${money(c.saldo)}</span>
-              <button type="button" class="btn btn-secondary btn-action" onclick="irAAbonar('${c.id}')">Abonar</button>
+              <button type="button" class="btn btn-secondary btn-action" onclick="abrirPanelAbono('${c.id}')">Abonar</button>
             </div>
           </div>
         `
@@ -1234,10 +1252,8 @@
       await refrescarSelectoresClientes();
     }
 
-    function cambiarVista(viewName, limpiarOrigen = true) {
-      if (limpiarOrigen && viewName !== "gestion") {
-        pantallaAnteriorRegistro = null;
-      }
+    function cambiarVista(viewName) {
+      cerrarPaneles();
       document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
       document.getElementById(`view-${viewName}`).classList.add("active");
       document.querySelectorAll(".nav-btn").forEach((b) => {
@@ -1250,52 +1266,43 @@
       document.querySelectorAll(".pill-tab-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.gtab === gtabName);
       });
-      for (const tab of ["registrar", "reportes", "config"]) {
+      for (const tab of ["reportes", "config"]) {
         document.getElementById(`gtab-${tab}`).classList.toggle("hidden", tab !== gtabName);
       }
     }
 
-    function cambiarSubtab(subName) {
-      document.querySelectorAll(".sub-tab-btn").forEach((b) => {
-        b.classList.toggle("active", b.dataset.subtab === subName);
-      });
-      for (const tab of ["venta", "gasto", "abono"]) {
-        document.getElementById(`subtab-${tab}`).classList.toggle("hidden", tab !== subName);
-      }
-    }
-
-    window.abrirRegistro = async function (tipo, origen = null) {
-      pantallaAnteriorRegistro = origen;
-      cambiarVista("gestion", false);
-      cambiarGestionTab("registrar");
-      cambiarSubtab(tipo);
-      if (tipo === "venta") {
-        document.getElementById("ventaValor").focus();
-      } else if (tipo === "gasto") {
-        document.getElementById("egresoConcepto").focus();
-      }
+    window.cerrarPaneles = function () {
+      document.getElementById("panelVenta").classList.add("hidden");
+      document.getElementById("panelGasto").classList.add("hidden");
+      document.getElementById("panelAbono").classList.add("hidden");
+      document.getElementById("modalConfirmAbono").classList.add("hidden");
+      abonoPendienteConfirmacion = null;
     };
 
-    window.irAAbonar = async function (clienteId) {
-      pantallaAnteriorRegistro = "deudas";
-      cambiarVista("gestion", false);
-      cambiarGestionTab("registrar");
-      cambiarSubtab("abono");
+    window.abrirPanelVenta = async function () {
+      cerrarPaneles();
       await refrescarSelectoresClientes();
-      document.getElementById("abonoCliente").value = clienteId;
-      actualizarInfoAbono();
+      setTipoPago(appConfig.defaultPago || "contado");
+      document.getElementById("panelVenta").classList.remove("hidden");
+      setTimeout(() => document.getElementById("ventaValor").focus(), 60);
     };
 
-    function volverTrasRegistro(mensaje) {
-      showToast(mensaje);
-      const destino = pantallaAnteriorRegistro;
-      pantallaAnteriorRegistro = null;
-      if (destino === "inicio" || destino === "balance" || destino === "deudas") {
-        cambiarVista(destino, false);
-      } else {
-        renderTodo();
+    window.abrirPanelGasto = function () {
+      cerrarPaneles();
+      document.getElementById("panelGasto").classList.remove("hidden");
+      setTimeout(() => document.getElementById("egresoConcepto").focus(), 60);
+    };
+
+    window.abrirPanelAbono = async function (clienteId = "") {
+      cerrarPaneles();
+      await refrescarSelectoresClientes();
+      if (clienteId) {
+        document.getElementById("abonoCliente").value = clienteId;
       }
-    }
+      actualizarInfoAbono();
+      document.getElementById("panelAbono").classList.remove("hidden");
+      setTimeout(() => document.getElementById("abonoValor").focus(), 60);
+    };
 
     function setTipoPago(tipo) {
       tipoPagoActual = tipo;
@@ -1308,16 +1315,19 @@
       bloqueCliente.classList.toggle("hidden", tipo !== "fiado");
     }
 
+    // Cerrar panel al tocar fuera de la tarjeta
+    for (const overlayId of ["panelVenta", "panelGasto", "panelAbono"]) {
+      document.getElementById(overlayId).addEventListener("click", (e) => {
+        if (e.target.id === overlayId) cerrarPaneles();
+      });
+    }
+
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => cambiarVista(btn.dataset.view));
     });
 
     document.querySelectorAll(".pill-tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => cambiarGestionTab(btn.dataset.gtab));
-    });
-
-    document.querySelectorAll(".sub-tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => cambiarSubtab(btn.dataset.subtab));
     });
 
     document.getElementById("btnContado").addEventListener("click", () => setTipoPago("contado"));
@@ -1380,12 +1390,14 @@
       });
 
       document.getElementById("ventaValor").value = "";
-      if (tipoPagoActual === "fiado") {
-        document.getElementById("ventaCliente").value = "";
-      }
-      volverTrasRegistro(
-        tipoPagoActual === "fiado" ? "Venta fiada registrada" : "Venta de contado registrada"
+      document.getElementById("ventaCliente").value = "";
+      cerrarPaneles();
+      showToast(
+        tipoPagoActual === "fiado"
+          ? `Venta fiada de ${money(valor)} registrada`
+          : `Venta de contado de ${money(valor)} registrada`
       );
+      await renderTodo();
     });
 
     document.getElementById("abonoCliente").addEventListener("change", actualizarInfoAbono);
@@ -1436,16 +1448,16 @@
 
     document.getElementById("btnConfirmarAbono").addEventListener("click", async () => {
       if (!abonoPendienteConfirmacion) return;
-      const { clienteId, valor } = abonoPendienteConfirmacion;
+      const { clienteId, clienteNombre, valor } = abonoPendienteConfirmacion;
       await putItem("abonos", {
         ...createRecordBase(),
         clienteId,
         valor
       });
-      abonoPendienteConfirmacion = null;
-      document.getElementById("modalConfirmAbono").classList.add("hidden");
       document.getElementById("abonoValor").value = "";
-      volverTrasRegistro("Abono confirmado y registrado");
+      cerrarPaneles();
+      showToast(`Abono de ${money(valor)} a ${clienteNombre} registrado`);
+      await renderTodo();
     });
 
     document.getElementById("formEgreso").addEventListener("submit", async (e) => {
@@ -1469,7 +1481,9 @@
 
       document.getElementById("egresoConcepto").value = "";
       document.getElementById("egresoValor").value = "";
-      volverTrasRegistro("Gasto registrado");
+      cerrarPaneles();
+      showToast(`Gasto de ${money(valor)} registrado`);
+      await renderTodo();
     });
 
     document.getElementById("formConfig").addEventListener("submit", async (e) => {
