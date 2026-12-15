@@ -118,6 +118,118 @@
       font-size: 1.03rem;
     }
 
+    /* Pestañas estilo Por cobrar / Por pagar */
+    .debt-subtabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 4px;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+
+    .debt-subtab-btn {
+      border: none;
+      background: transparent;
+      min-height: 44px;
+      border-radius: 11px;
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .debt-subtab-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .debt-hero-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+    }
+
+    .debt-hero-total {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+
+    .debt-hero-sub {
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .count-bubble {
+      min-width: 34px;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--success-soft);
+      color: var(--success);
+      font-weight: 800;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .count-bubble.danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .debt-entity-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 15px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+
+    .debt-entity-card:active {
+      transform: scale(0.99);
+      background: #fafbfd;
+    }
+
+    .debt-entity-name {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .debt-entity-amount {
+      font-size: 1.08rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .debt-entity-date {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
     .confirm-inline-card {
       background: var(--success-soft);
       border: 1.5px solid rgba(19, 115, 51, 0.28);
@@ -939,17 +1051,40 @@
       </div>
     </section>
 
-    <!-- 3. DEUDAS -->
+    <!-- 3. DEUDAS (POR COBRAR / POR PAGAR SEPARADOS) -->
     <section id="view-deudas" class="view">
-      <div class="card">
-        <h2>Deudas pendientes por cobrar</h2>
-        <div class="meta" style="margin-top: -6px; margin-bottom: 10px;">Toca la tarjeta de un cliente para ver sus facturas pendientes y abonar.</div>
+      <div class="debt-subtabs">
+        <button type="button" class="debt-subtab-btn active" id="tabPorCobrar" onclick="cambiarSubtabDeudas('por_cobrar')">
+          Por cobrar
+        </button>
+        <button type="button" class="debt-subtab-btn" id="tabPorPagar" onclick="cambiarSubtabDeudas('por_pagar')">
+          Por pagar
+        </button>
+      </div>
+
+      <div id="seccionPorCobrar">
+        <div class="debt-hero-card">
+          <div>
+            <div class="debt-hero-total amount-pos" id="heroTotalPorCobrar">$0</div>
+            <div class="debt-hero-sub" id="heroSubPorCobrar">0 Clientes</div>
+          </div>
+          <span class="count-bubble" id="badgeCountPorCobrar">0</span>
+        </div>
+
+        <input type="text" id="buscarPorCobrar" placeholder="Buscar cliente con saldo pendiente..." />
         <div id="listaDeudas"></div>
       </div>
 
-      <div class="card">
-        <h2>Cuentas pendientes por pagar</h2>
-        <div class="meta" style="margin-top: -6px; margin-bottom: 10px;">Gastos o compras que dejaste a crédito o con saldo pendiente. Toca uno para abonar.</div>
+      <div id="seccionPorPagar" class="hidden">
+        <div class="debt-hero-card">
+          <div>
+            <div class="debt-hero-total amount-neg" id="heroTotalPorPagar">$0</div>
+            <div class="debt-hero-sub" id="heroSubPorPagar">0 Proveedores / Cuentas</div>
+          </div>
+          <span class="count-bubble danger" id="badgeCountPorPagar">0</span>
+        </div>
+
+        <input type="text" id="buscarPorPagar" placeholder="Buscar proveedor o compra pendiente..." />
         <div id="listaPorPagar"></div>
       </div>
     </section>
@@ -1419,7 +1554,7 @@
             <label for="buscarProveedorGasto">Buscar proveedor</label>
             <input type="text" id="buscarProveedorGasto" placeholder="Escribe nombre para filtrar..." />
 
-            <label for="egresoProveedor">Proveedor (opcional)</label>
+            <label for="egresoProveedor" id="labelEgresoProveedor">Proveedor (opcional)</label>
             <div class="row-flex" style="margin-bottom: 12px;">
               <select id="egresoProveedor">
                 <option value="">Sin proveedor específico</option>
@@ -1436,8 +1571,8 @@
             </div>
           </div>
 
-          <label for="egresoConcepto">Concepto / motivo</label>
-          <input type="text" id="egresoConcepto" placeholder="Ej. Compra de hielo, aseo, pedido gaseosas" required />
+          <label for="egresoConcepto">Concepto / motivo (opcional)</label>
+          <input type="text" id="egresoConcepto" placeholder="Ej. Pedido gaseosas, hielo, aseo..." />
 
           <label for="egresoValor">Valor total del gasto / compra</label>
           <input type="number" id="egresoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 50000" required />
@@ -1610,6 +1745,7 @@
     let db = null;
     let tipoPagoActual = "contado";
     let estadoPagoGastoActual = "pagado";
+    let subtabDeudasActual = "por_cobrar";
     let abonoPendienteConfirmacion = null;
     let egresoAbonoProveedorActual = null;
     let detalleActual = null;
@@ -1648,6 +1784,14 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function formatFechaCorta(ts) {
+      return new Date(ts).toLocaleDateString("es-CO", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+      });
     }
 
     function getNombreCategoriaVenta(catId) {
@@ -1699,6 +1843,14 @@
         saldoPendiente: Math.max(0, valor - pagadoTotal)
       };
     }
+
+    window.cambiarSubtabDeudas = function (tab) {
+      subtabDeudasActual = tab === "por_pagar" ? "por_pagar" : "por_cobrar";
+      document.getElementById("tabPorCobrar").classList.toggle("active", subtabDeudasActual === "por_cobrar");
+      document.getElementById("tabPorPagar").classList.toggle("active", subtabDeudasActual === "por_pagar");
+      document.getElementById("seccionPorCobrar").classList.toggle("hidden", subtabDeudasActual !== "por_cobrar");
+      document.getElementById("seccionPorPagar").classList.toggle("hidden", subtabDeudasActual !== "por_pagar");
+    };
 
     function poblarSelectoresCategorias() {
       const selVenta = document.getElementById("ventaCategoria");
@@ -1939,11 +2091,15 @@
 
       const facturasPendientes = facturas.filter((f) => !f.pagada);
       const saldoPendiente = facturasPendientes.reduce((acc, f) => acc + f.pendienteFactura, 0);
+      const ultimaFechaPendiente = facturasPendientes.length
+        ? Math.max(...facturasPendientes.map((f) => f.createdAt))
+        : null;
 
       return {
         totalFiado,
         totalAbonado,
         saldoPendiente,
+        ultimaFechaPendiente,
         facturas,
         facturasPendientes,
         abonosCliente
@@ -2017,7 +2173,7 @@
         .sort((a, b) => a.nombre.localeCompare(b.nombre))
         .filter((p) => !qProv || p.nombre.toLowerCase().includes(qProv));
 
-      selProv.innerHTML = `<option value="">Sin proveedor específico</option>`;
+      selProv.innerHTML = `<option value="">Selecciona un proveedor...</option>`;
       for (const p of provOrdenados) {
         const opt = document.createElement("option");
         opt.value = p.id;
@@ -2151,7 +2307,7 @@
         const esConsumo = catId === "consumo_interno";
         const provId = egresoOrig?.proveedorId || p.proveedorId || null;
         const provNom = provId ? mapaProveedores[provId] || "Proveedor" : null;
-        const conceptoBase = egresoOrig?.concepto || p.concepto || "Gasto pendiente";
+        const conceptoBase = egresoOrig?.concepto || p.concepto || (provNom ? `Compra · ${provNom}` : "Gasto pendiente");
         const catNombre = getNombreCategoriaGasto(catId);
         const detalleCat = `${catNombre}${provNom ? ` · Prov: ${provNom}` : ""} · Pago a: ${conceptoBase}`;
 
@@ -2179,6 +2335,7 @@
         const esConsumo = catId === "consumo_interno";
         const catNombre = getNombreCategoriaGasto(catId);
         const provNom = e.proveedorId ? mapaProveedores[e.proveedorId] || "Proveedor" : null;
+        const conceptoVisible = e.concepto || (provNom ? `Compra · ${provNom}` : catNombre);
         const pagoInfo = getInfoPagoGasto(e, pagosEgresos);
         const estadoTag = pagoInfo.saldoPendiente > 0
           ? ` · Debe ${money(pagoInfo.saldoPendiente)}`
@@ -2199,7 +2356,7 @@
             : esConsumo
             ? "accent-consumo"
             : "accent-gasto",
-          title: e.concepto || (esConsumo ? "Consumo interno" : "Gasto"),
+          title: conceptoVisible,
           badge: pagoInfo.saldoPendiente > 0
             ? "POR PAGAR"
             : esConsumo
@@ -2530,7 +2687,7 @@
         const egresoOrig = mapaEgresos[item.egresoId];
         const provId = egresoOrig?.proveedorId || item.proveedorId || null;
         const provNombre = provId ? mapaProveedores[provId] || "Proveedor" : "Sin proveedor";
-        const conceptoOrig = egresoOrig?.concepto || item.concepto || "Gasto pendiente";
+        const conceptoOrig = egresoOrig?.concepto || item.concepto || (provId ? `Compra · ${provNombre}` : "Gasto pendiente");
 
         btnEditar.classList.add("hidden");
         accionesWrap.classList.remove("grid-2");
@@ -2546,6 +2703,7 @@
         const esConsumo = item.categoriaId === "consumo_interno";
         const pagoInfo = getInfoPagoGasto(item, pagosEgresos);
         const provNombre = item.proveedorId ? mapaProveedores[item.proveedorId] || "Proveedor" : "Sin proveedor";
+        const conceptoVisible = item.concepto || (item.proveedorId ? `Compra · ${provNombre}` : getNombreCategoriaGasto(item.categoriaId));
         const pagosItem = pagosEgresos
           .filter((p) => p.egresoId === item.id)
           .sort((a, b) => b.createdAt - a.createdAt);
@@ -2557,7 +2715,7 @@
         document.getElementById("titleDetalleItem").textContent = esConsumo ? "Detalle de consumo interno" : "Detalle de gasto";
         document.getElementById("subtituloDetalleItem").textContent = formatFechaHora(item.createdAt);
         contEl.innerHTML = `
-          <div class="summary-row"><span>Concepto</span><strong>${escapeHtml(item.concepto || "—")}</strong></div>
+          <div class="summary-row"><span>Concepto</span><strong>${escapeHtml(conceptoVisible)}</strong></div>
           <div class="summary-row"><span>Categoría</span><strong>${escapeHtml(getNombreCategoriaGasto(item.categoriaId))}</strong></div>
           ${item.proveedorId ? `<div class="summary-row"><span>Proveedor</span><strong>${escapeHtml(provNombre)}</strong></div>` : ""}
           <div class="summary-row"><span>Estado de pago</span><strong>${pagoInfo.saldoPendiente > 0 ? "Quedé debiendo" : "Pagado"}</strong></div>
@@ -2584,7 +2742,7 @@
 
       egresoAbonoProveedorActual = egresoItem;
       document.getElementById("provAbonoNombre").textContent = provNombre || (egresoItem.concepto || "Gasto");
-      document.getElementById("provAbonoConcepto").textContent = egresoItem.concepto || "Compra";
+      document.getElementById("provAbonoConcepto").textContent = egresoItem.concepto || (provNombre ? `Compra · ${provNombre}` : "Compra");
       document.getElementById("provAbonoRestante").textContent = money(pagoInfo.saldoPendiente);
       const inputMonto = document.getElementById("inputAbonoProveedorMonto");
       inputMonto.value = pagoInfo.saldoPendiente;
@@ -2758,6 +2916,7 @@
             .map((g) => {
               const info = getInfoPagoGasto(g, pagosEgresos);
               const resta = info.saldoPendiente;
+              const conceptoGasto = g.concepto || `Compra · ${contactoObj.nombre}`;
               const metaExtra = info.estadoPago === "pendiente"
                 ? ` · Pagado: ${money(info.pagadoTotal)} · Resta: ${money(resta)}`
                 : " · Pagado";
@@ -2765,7 +2924,7 @@
             <div class="list-item clickable ${resta > 0 ? "accent-fiado" : "accent-gasto"}" onclick="abrirDetalleMovimiento('egresos', '${g.id}')">
               <div>
                 <div>
-                  <strong>${escapeHtml(g.concepto || "Compra a proveedor")}</strong>
+                  <strong>${escapeHtml(conceptoGasto)}</strong>
                   <span class="badge ${resta > 0 ? "badge-fiado" : "badge-egreso"}">${resta > 0 ? "POR PAGAR" : "PAGADO"}</span>
                 </div>
                 <div class="meta">${escapeHtml(getNombreCategoriaGasto(g.categoriaId))} · ${formatFechaHora(g.createdAt)}${metaExtra}</div>
@@ -2801,10 +2960,15 @@
       const pendientesPorPagar = egresos
         .map((e) => {
           const info = getInfoPagoGasto(e, pagosEgresos);
+          const provNombre = e.proveedorId ? mapaProveedores[e.proveedorId] || "Proveedor" : null;
           return {
             ...e,
             ...info,
-            proveedorNombre: e.proveedorId ? mapaProveedores[e.proveedorId] || "Proveedor" : null
+            proveedorNombre: provNombre,
+            tituloVisible: provNombre || e.concepto || "Gasto pendiente",
+            subtituloVisible: e.concepto && provNombre
+              ? `${e.concepto} · ${getNombreCategoriaGasto(e.categoriaId)}`
+              : getNombreCategoriaGasto(e.categoriaId)
           };
         })
         .filter((e) => e.saldoPendiente > 0)
@@ -2820,6 +2984,7 @@
 
       const todosMovs = construirMovimientos(ventas, abonos, egresos, pagosEgresos, mapaClientes, mapaProveedores);
 
+      // 1. INICIO
       const rangoHoy = getRangeByPeriod("hoy");
       const movsHoy = todosMovs.filter((m) => m.createdAt >= rangoHoy.desde && m.createdAt <= rangoHoy.hasta);
       const resHoy = resumirMovimientos(movsHoy);
@@ -2853,6 +3018,7 @@
             })
             .join("");
 
+      // 2. BALANCE
       const balPeriodo = document.getElementById("filtroBalance").value;
       const balTipo = document.getElementById("filtroTipoBalance").value;
       const balCat = document.getElementById("filtroCategoriaBalance").value;
@@ -2895,20 +3061,33 @@
         "No hay movimientos para los filtros seleccionados."
       );
 
+      // 3. DEUDAS (POR COBRAR / POR PAGAR SEPARADOS)
+      document.getElementById("heroTotalPorCobrar").textContent = money(totalPorCobrar);
+      document.getElementById("heroSubPorCobrar").textContent =
+        `${deudores.length} ${deudores.length === 1 ? "Cliente" : "Clientes"} con saldo`;
+      document.getElementById("badgeCountPorCobrar").textContent = String(deudores.length);
+
+      const qCobrar = document.getElementById("buscarPorCobrar").value.trim().toLowerCase();
+      const deudoresFiltrados = qCobrar
+        ? deudores.filter((c) => c.nombre.toLowerCase().includes(qCobrar))
+        : deudores;
+
       const listaDeudasEl = document.getElementById("listaDeudas");
-      listaDeudasEl.innerHTML = !deudores.length
+      listaDeudasEl.innerHTML = !deudoresFiltrados.length
         ? `<div class="empty">No hay deudas pendientes por cobrar.</div>`
-        : deudores
+        : deudoresFiltrados
             .map((c) => {
               const cantPendientes = c.facturasPendientes.length;
+              const fechaTexto = c.ultimaFechaPendiente ? formatFechaCorta(c.ultimaFechaPendiente) : "";
               return `
-          <div class="list-item clickable accent-fiado" onclick="abrirDetalleContacto('cliente', '${c.id}', true)">
+          <div class="debt-entity-card" onclick="abrirDetalleContacto('cliente', '${c.id}', true)">
             <div>
-              <div><strong>${escapeHtml(c.nombre)}</strong></div>
-              <div class="meta">${cantPendientes} factura${cantPendientes === 1 ? "" : "s"} pendiente${cantPendientes === 1 ? "" : "s"}</div>
+              <div class="debt-entity-name">${escapeHtml(c.nombre)}</div>
+              <div class="debt-entity-amount amount-warn">${money(c.saldo)}</div>
+              <div class="debt-entity-date">${fechaTexto} · ${cantPendientes} factura${cantPendientes === 1 ? "" : "s"}</div>
             </div>
             <div class="debt-right">
-              <span class="amount-warn">${money(c.saldo)}</span>
+              <span class="count-bubble">${cantPendientes}</span>
               <button type="button" class="btn btn-secondary btn-action" onclick="event.stopPropagation(); abrirPanelAbono('${c.id}', '')">Abonar</button>
               <span class="chevron">›</span>
             </div>
@@ -2917,27 +3096,38 @@
             })
             .join("");
 
+      document.getElementById("heroTotalPorPagar").textContent = money(totalPorPagar);
+      document.getElementById("heroSubPorPagar").textContent =
+        `${pendientesPorPagar.length} ${pendientesPorPagar.length === 1 ? "Cuenta pendiente" : "Cuentas pendientes"}`;
+      document.getElementById("badgeCountPorPagar").textContent = String(pendientesPorPagar.length);
+
+      const qPagar = document.getElementById("buscarPorPagar").value.trim().toLowerCase();
+      const porPagarFiltrados = qPagar
+        ? pendientesPorPagar.filter((e) =>
+            [e.tituloVisible, e.subtituloVisible, e.concepto, e.proveedorNombre]
+              .filter(Boolean)
+              .join(" ")
+              .toLowerCase()
+              .includes(qPagar)
+          )
+        : pendientesPorPagar;
+
       const listaPorPagarEl = document.getElementById("listaPorPagar");
-      listaPorPagarEl.innerHTML = !pendientesPorPagar.length
+      listaPorPagarEl.innerHTML = !porPagarFiltrados.length
         ? `<div class="empty">No tienes saldos pendientes por pagar.</div>`
-        : pendientesPorPagar
+        : porPagarFiltrados
             .map((e) => {
-              const sub = [
-                getNombreCategoriaGasto(e.categoriaId),
-                e.proveedorNombre ? `Prov: ${e.proveedorNombre}` : null,
-                e.pagadoTotal > 0 ? `Abonado: ${money(e.pagadoTotal)}` : "Sin abono"
-              ]
-                .filter(Boolean)
-                .join(" · ");
+              const fechaTexto = formatFechaCorta(e.createdAt);
+              const abonoTag = e.pagadoTotal > 0 ? ` · Abonado: ${money(e.pagadoTotal)}` : "";
               return `
-          <div class="list-item clickable accent-fiado" onclick="abrirDetalleMovimiento('egresos', '${e.id}')">
+          <div class="debt-entity-card" onclick="abrirDetalleMovimiento('egresos', '${e.id}')">
             <div>
-              <div><strong>${escapeHtml(e.concepto || "Gasto pendiente")}</strong></div>
-              <div class="meta">${escapeHtml(sub)}</div>
+              <div class="debt-entity-name">${escapeHtml(e.tituloVisible)}</div>
+              <div class="debt-entity-amount amount-neg">${money(e.saldoPendiente)}</div>
+              <div class="debt-entity-date">${fechaTexto} · ${escapeHtml(e.subtituloVisible)}${abonoTag}</div>
             </div>
             <div class="debt-right">
-              <span class="amount-warn">${money(e.saldoPendiente)}</span>
-              <button type="button" class="btn btn-secondary btn-action" onclick='event.stopPropagation(); abrirModalAbonoProveedorPorId(${JSON.stringify(e.id)}, ${JSON.stringify(e.proveedorNombre || e.concepto || "Gasto")})'>Abonar</button>
+              <button type="button" class="btn btn-secondary btn-action" onclick='event.stopPropagation(); abrirModalAbonoProveedorPorId(${JSON.stringify(e.id)}, ${JSON.stringify(e.tituloVisible)})'>Abonar</button>
               <span class="chevron">›</span>
             </div>
           </div>
@@ -2945,6 +3135,7 @@
             })
             .join("");
 
+      // 4. GESTIÓN -> DIRECTORIO
       const filtroTipoCont = document.getElementById("filtroTipoContacto").value;
       const textoBusqueda = document.getElementById("buscarContacto").value.trim().toLowerCase();
 
@@ -3190,13 +3381,26 @@
       const btnPendiente = document.getElementById("btnGastoPendiente");
       btnPagado.classList.toggle("active-contado", estadoPagoGastoActual === "pagado");
       btnPendiente.classList.toggle("active-fiado", estadoPagoGastoActual === "pendiente");
-      actualizarVisibilidadAbonoProveedorGasto();
+
+      const selCat = document.getElementById("egresoCategoria");
+      if (estadoPagoGastoActual === "pendiente" && selCat.value === "consumo_interno") {
+        selCat.value = "mercancia_proveedores";
+      }
+      actualizarVisibilidadProveedorGasto();
     }
 
     function actualizarVisibilidadProveedorGasto() {
       const cat = document.getElementById("egresoCategoria").value;
-      const esConsumo = cat === "consumo_interno";
+      const esConsumo = cat === "consumo_interno" && estadoPagoGastoActual !== "pendiente";
       document.getElementById("bloqueProveedorGasto").classList.toggle("hidden", esConsumo);
+
+      const labelProv = document.getElementById("labelEgresoProveedor");
+      if (estadoPagoGastoActual === "pendiente") {
+        labelProv.textContent = "Proveedor (obligatorio si quedas debiendo)";
+      } else {
+        labelProv.textContent = "Proveedor (opcional)";
+      }
+
       actualizarVisibilidadAbonoProveedorGasto();
     }
 
@@ -3254,7 +3458,7 @@
       }
 
       document.getElementById("panelGasto").classList.remove("hidden");
-      setTimeout(() => document.getElementById("egresoConcepto").focus(), 60);
+      setTimeout(() => document.getElementById("egresoValor").focus(), 60);
     };
 
     window.abrirPanelAbono = async function (clienteId = "", facturaId = "", itemEditar = null) {
@@ -3402,7 +3606,12 @@
       refrescarSelectoresContactos(document.getElementById("buscarClienteVenta").value, e.target.value, true);
     });
 
-    document.getElementById("egresoCategoria").addEventListener("change", actualizarVisibilidadProveedorGasto);
+    document.getElementById("egresoCategoria").addEventListener("change", () => {
+      if (document.getElementById("egresoCategoria").value === "consumo_interno" && estadoPagoGastoActual === "pendiente") {
+        setEstadoPagoGasto("pagado");
+      }
+      actualizarVisibilidadProveedorGasto();
+    });
     document.getElementById("egresoProveedor").addEventListener("change", actualizarVisibilidadAbonoProveedorGasto);
 
     document.getElementById("btnNuevoClienteRapido").addEventListener("click", () => {
@@ -3748,29 +3957,24 @@
     });
 
     async function procesarGuardadoGasto(mostrarConfirmacionOtro = false) {
-      const categoriaId = document.getElementById("egresoCategoria").value || "operacion_varios";
+      let categoriaId = document.getElementById("egresoCategoria").value || "operacion_varios";
+      if (estadoPagoGastoActual === "pendiente" && categoriaId === "consumo_interno") {
+        categoriaId = "mercancia_proveedores";
+      }
+
       const proveedorId =
-        categoriaId === "consumo_interno"
+        categoriaId === "consumo_interno" && estadoPagoGastoActual !== "pendiente"
           ? null
           : document.getElementById("egresoProveedor").value || null;
-      const concepto = document.getElementById("egresoConcepto").value.trim();
-      const valor = Number(document.getElementById("egresoValor").value);
-      const observacion = document.getElementById("egresoObservacion").value.trim();
-      const abonoInicial =
-        estadoPagoGastoActual === "pendiente"
-          ? Number(document.getElementById("egresoAbonoProveedor").value || 0)
-          : 0;
 
-      if (!concepto) {
-        showToast("Escribe el concepto");
-        return;
-      }
+      const valor = Number(document.getElementById("egresoValor").value);
       if (!valor || valor <= 0) {
         showToast("Ingresa un valor válido");
         return;
       }
-      if (abonoInicial < 0 || abonoInicial > valor) {
-        showToast("El abono inicial debe estar entre $0 y el total del gasto");
+
+      if (estadoPagoGastoActual === "pendiente" && !proveedorId) {
+        showToast("Debes elegir un proveedor si quedaste debiendo");
         return;
       }
 
@@ -3778,6 +3982,19 @@
       if (proveedorId) {
         const provsAll = await getAllItems("proveedores");
         proveedorNombre = provsAll.find((p) => p.id === proveedorId)?.nombre || "Proveedor";
+      }
+
+      const conceptoIngresado = document.getElementById("egresoConcepto").value.trim();
+      const concepto = conceptoIngresado || (proveedorNombre ? `Compra · ${proveedorNombre}` : getNombreCategoriaGasto(categoriaId));
+      const observacion = document.getElementById("egresoObservacion").value.trim();
+      const abonoInicial =
+        estadoPagoGastoActual === "pendiente"
+          ? Number(document.getElementById("egresoAbonoProveedor").value || 0)
+          : 0;
+
+      if (abonoInicial < 0 || abonoInicial > valor) {
+        showToast("El abono inicial debe estar entre $0 y el total del gasto");
+        return;
       }
 
       const estadoFinal =
@@ -3856,7 +4073,7 @@
 
     document.getElementById("btnPrepararOtroGasto").addEventListener("click", () => {
       document.getElementById("confirmacionGastoOtro").classList.add("hidden");
-      setTimeout(() => document.getElementById("egresoConcepto").focus(), 40);
+      setTimeout(() => document.getElementById("egresoValor").focus(), 40);
     });
 
     document.getElementById("formEgreso").addEventListener("submit", async (e) => {
@@ -3908,6 +4125,8 @@
 
     document.getElementById("buscarContacto").addEventListener("input", renderTodo);
     document.getElementById("buscarMovsBalance").addEventListener("input", renderTodo);
+    document.getElementById("buscarPorCobrar").addEventListener("input", renderTodo);
+    document.getElementById("buscarPorPagar").addEventListener("input", renderTodo);
 
     document.getElementById("btnExportar").addEventListener("click", async () => {
       const [clientes, proveedores, ventas, abonos, egresos, pagosEgresos] = await Promise.all([
