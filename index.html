@@ -1924,11 +1924,6 @@
           <div class="label">Ganancia estimada</div>
           <div class="value amount-pos">${money(resBal.gananciaEstimada)}</div>
         </div>`;
-      const tarjetaNeto = `
-        <div class="stat">
-          <div class="label">Caja neta</div>
-          <div class="value">${money(resBal.neto)}</div>
-        </div>`;
 
       let cards = [];
       if (tipo === "contado") {
@@ -1936,15 +1931,15 @@
       } else if (tipo === "fiado") {
         cards = [tarjetaFiado, tarjetaGanancia];
       } else if (tipo === "abono") {
-        cards = [tarjetaAbonos, tarjetaNeto];
+        cards = [tarjetaAbonos];
       } else if (tipo === "gasto") {
         cards = [tarjetaEgresos, tarjetaPorPagar];
       } else if (tipo === "consumo") {
-        cards = [tarjetaConsumo, tarjetaNeto];
+        cards = [tarjetaConsumo];
       } else if (esCatVenta) {
-        cards = [tarjetaContado, tarjetaFiado, tarjetaGanancia, tarjetaNeto];
+        cards = [tarjetaContado, tarjetaFiado, tarjetaGanancia];
       } else if (esCatGasto) {
-        cards = [tarjetaEgresos, tarjetaConsumo, tarjetaPorPagar, tarjetaNeto];
+        cards = [tarjetaEgresos, tarjetaConsumo, tarjetaPorPagar];
       } else {
         cards = [
           tarjetaContado,
@@ -1953,8 +1948,7 @@
           tarjetaEgresos,
           tarjetaConsumo,
           tarjetaPorPagar,
-          tarjetaGanancia,
-          tarjetaNeto
+          tarjetaGanancia
         ];
       }
 
@@ -2566,7 +2560,6 @@
         (acc, v) => acc + calcularGananciaVentaItem(v),
         0
       );
-      const neto = contado + abonosSum - egresosPagados - consumoPagado;
       return {
         contado,
         fiado,
@@ -2574,7 +2567,6 @@
         egresos: egresosPagados,
         consumo: consumoPagado,
         saldoPorPagar,
-        neto,
         gananciaEstimada
       };
     }
