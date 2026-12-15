@@ -32,7 +32,7 @@
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 84px;
+      padding-bottom: 92px;
     }
 
     header {
@@ -49,13 +49,13 @@
 
     header h1 {
       margin: 0;
-      font-size: 1.1rem;
+      font-size: 1.12rem;
       font-weight: 700;
     }
 
     .status-pill {
-      font-size: 0.75rem;
-      padding: 4px 10px;
+      font-size: 0.76rem;
+      padding: 5px 10px;
       border-radius: 999px;
       background: var(--success-soft);
       color: var(--success);
@@ -80,14 +80,14 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 14px;
+      padding: 15px;
       margin-bottom: 12px;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
     }
 
     .card h2, .card h3 {
-      margin: 0 0 10px 0;
-      font-size: 1rem;
+      margin: 0 0 12px 0;
+      font-size: 1.03rem;
     }
 
     .grid-2 {
@@ -104,7 +104,7 @@
     }
 
     .stat .label {
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       color: var(--muted);
       margin-bottom: 4px;
     }
@@ -119,18 +119,19 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
       background: var(--bg);
-      padding: 4px;
-      border-radius: 10px;
+      padding: 5px;
+      border-radius: 12px;
       margin-bottom: 12px;
     }
 
     .sub-tab-btn {
       border: none;
       background: transparent;
-      padding: 8px 6px;
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: 0.85rem;
+      min-height: 44px;
+      padding: 10px 8px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.9rem;
       color: var(--muted);
       cursor: pointer;
     }
@@ -138,14 +139,14 @@
     .sub-tab-btn.active {
       background: var(--card);
       color: var(--primary);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     }
 
     label {
       display: block;
-      font-size: 0.84rem;
+      font-size: 0.86rem;
       font-weight: 600;
-      margin-bottom: 5px;
+      margin-bottom: 6px;
       color: var(--text);
     }
 
@@ -156,9 +157,10 @@
 
     input, select {
       width: 100%;
-      padding: 11px 12px;
+      min-height: 46px;
+      padding: 11px 13px;
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 11px;
       background: #fff;
       color: var(--text);
       margin-bottom: 12px;
@@ -172,17 +174,19 @@
     .pay-toggle {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 12px;
+      gap: 10px;
+      margin-bottom: 14px;
     }
 
     .pay-option {
       border: 1.5px solid var(--border);
       background: #fff;
       color: var(--text);
-      padding: 11px;
-      border-radius: 10px;
+      min-height: 48px;
+      padding: 12px;
+      border-radius: 11px;
       font-weight: 700;
+      font-size: 0.98rem;
       cursor: pointer;
     }
 
@@ -200,11 +204,17 @@
 
     .btn {
       width: 100%;
+      min-height: 48px;
       border: none;
-      border-radius: 10px;
-      padding: 12px 14px;
+      border-radius: 11px;
+      padding: 12px 16px;
       font-weight: 700;
+      font-size: 0.98rem;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
 
     .btn-primary {
@@ -222,11 +232,14 @@
       color: var(--danger);
     }
 
-    .btn-sm {
+    .btn-action {
       width: auto;
-      padding: 7px 11px;
-      font-size: 0.84rem;
-      border-radius: 8px;
+      min-width: 96px;
+      min-height: 42px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      border-radius: 10px;
+      flex-shrink: 0;
     }
 
     .row-flex {
@@ -237,11 +250,13 @@
 
     .row-flex > input, .row-flex > select {
       margin-bottom: 0;
+      flex: 1;
+      min-width: 0;
     }
 
     .list-item {
       border-bottom: 1px solid var(--border);
-      padding: 10px 0;
+      padding: 12px 0;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -250,6 +265,13 @@
 
     .list-item:last-child {
       border-bottom: none;
+    }
+
+    .debt-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
     }
 
     .meta {
@@ -314,20 +336,20 @@
 
     .toast {
       position: fixed;
-      bottom: 78px;
+      bottom: 84px;
       left: 50%;
       transform: translateX(-50%);
       background: #16181d;
       color: #fff;
-      padding: 10px 16px;
+      padding: 11px 18px;
       border-radius: 999px;
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       font-weight: 600;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease;
       z-index: 50;
-      max-width: 90%;
+      max-width: 92%;
       text-align: center;
     }
 
@@ -350,19 +372,22 @@
     .nav-btn {
       border: none;
       background: transparent;
-      padding: 9px 4px;
+      min-height: 56px;
+      padding: 10px 4px;
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       gap: 3px;
-      font-size: 0.75rem;
-      font-weight: 600;
+      font-size: 0.8rem;
+      font-weight: 700;
       color: var(--muted);
       cursor: pointer;
     }
 
     .nav-btn.active {
       color: var(--primary);
+      background: var(--primary-soft);
     }
 
     .hidden {
@@ -431,14 +456,14 @@
               <select id="ventaCliente">
                 <option value="">Selecciona un cliente...</option>
               </select>
-              <button type="button" class="btn btn-secondary btn-sm" id="btnNuevoClienteRapido">+ Nuevo</button>
+              <button type="button" class="btn btn-secondary btn-action" id="btnNuevoClienteRapido">+ Nuevo</button>
             </div>
 
-            <div id="cajaNuevoCliente" class="hidden" style="background: var(--bg); padding: 10px; border-radius: 10px; margin-bottom: 12px;">
+            <div id="cajaNuevoCliente" class="hidden" style="background: var(--bg); padding: 12px; border-radius: 11px; margin-bottom: 12px;">
               <label for="nuevoClienteNombre">Nombre del cliente</label>
               <div class="row-flex">
                 <input type="text" id="nuevoClienteNombre" placeholder="Ej. Doña Marta" />
-                <button type="button" class="btn btn-primary btn-sm" id="btnGuardarClienteRapido">Guardar</button>
+                <button type="button" class="btn btn-primary btn-action" id="btnGuardarClienteRapido">Guardar</button>
               </div>
             </div>
           </div>
@@ -491,7 +516,7 @@
         <h3>Agregar cliente</h3>
         <form id="formCliente" class="row-flex">
           <input type="text" id="clienteNombre" placeholder="Nombre completo o apodo" required />
-          <button type="submit" class="btn btn-primary btn-sm">Agregar</button>
+          <button type="submit" class="btn btn-primary btn-action">Agregar</button>
         </form>
       </div>
     </section>
@@ -641,7 +666,7 @@
         id,
         createdAt: Date.now(),
         updatedAt: Date.now(),
-        sincronizado: false // Listo para conectar sincronización en la nube (Fase 2)
+        sincronizado: false
       };
     }
 
@@ -763,14 +788,12 @@
       const mapaClientes = Object.fromEntries(clientes.map((c) => [c.id, c.nombre]));
       const clientesConSaldo = await calcularSaldosClientes();
 
-      // Pendientes de sincronizar (preparado para Fase 2)
       const pendientes = [...clientes, ...ventas, ...abonos, ...egresos].filter(
         (x) => x.sincronizado === false
       ).length;
       document.getElementById("pendingSyncBadge").textContent =
         pendientes > 0 ? `Local · ${pendientes} sin nube` : "Local al día";
 
-      // INICIO (Hoy)
       const hoyStart = startOfToday();
       const ventasHoy = ventas.filter((v) => v.createdAt >= hoyStart);
       const abonosHoy = abonos.filter((a) => a.createdAt >= hoyStart);
@@ -842,7 +865,6 @@
           .join("");
       }
 
-      // DEUDAS
       const listaDeudasEl = document.getElementById("listaDeudas");
       const deudores = clientesConSaldo.filter((c) => c.saldo > 0);
       if (!deudores.length) {
@@ -856,9 +878,9 @@
               <div><strong>${c.nombre}</strong></div>
               <div class="meta">Saldo por cobrar</div>
             </div>
-            <div class="row-flex">
+            <div class="debt-right">
               <span class="amount-warn">${money(c.saldo)}</span>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="irAAbonar('${c.id}')">Abonar</button>
+              <button type="button" class="btn btn-secondary btn-action" onclick="irAAbonar('${c.id}')">Abonar</button>
             </div>
           </div>
         `
@@ -866,7 +888,6 @@
           .join("");
       }
 
-      // REPORTES
       const periodo = document.getElementById("filtroPeriodo").value;
       const desde = startOfPeriod(periodo);
 
@@ -942,7 +963,6 @@
       await refrescarSelectoresClientes();
     }
 
-    // Navegación principal
     function cambiarVista(viewName) {
       document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
       document.getElementById(`view-${viewName}`).classList.add("active");
@@ -980,7 +1000,6 @@
       bloqueCliente.classList.toggle("hidden", tipo !== "fiado");
     }
 
-    // Eventos UI
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => cambiarVista(btn.dataset.view));
     });
@@ -1116,7 +1135,6 @@
 
     document.getElementById("filtroPeriodo").addEventListener("change", renderTodo);
 
-    // Exportar / Importar / Reset JSON
     document.getElementById("btnExportar").addEventListener("click", async () => {
       const [clientes, ventas, abonos, egresos] = await Promise.all([
         getAllItems("clientes"),
