@@ -189,6 +189,35 @@
       margin-bottom: 12px;
     }
 
+    .shortcut-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .shortcut-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 11px;
+      min-height: 46px;
+      padding: 10px 12px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: background 0.12s ease, transform 0.08s ease;
+    }
+
+    .shortcut-btn:active {
+      transform: scale(0.98);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
     .pill-tabs-4 {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -800,11 +829,21 @@
       </div>
 
       <div class="card">
-        <div class="row-flex" style="justify-content: space-between; margin-bottom: 8px;">
-          <h3 style="margin: 0;">Movimientos de hoy</h3>
+        <div class="row-flex" style="justify-content: space-between; margin-bottom: 10px;">
+          <h3 style="margin: 0;">Deudores pendientes rápido</h3>
+          <button type="button" class="btn btn-secondary btn-action" onclick="cambiarVista('deudas')">Ver todos</button>
         </div>
-        <input type="text" id="buscarMovsHoy" placeholder="Filtrar movimientos de hoy por cliente, concepto u observación..." />
-        <div id="listaHoy"></div>
+        <div id="inicioDeudoresRapidos"></div>
+      </div>
+
+      <div class="card">
+        <h3>Accesos directos</h3>
+        <div class="shortcut-grid">
+          <button type="button" class="shortcut-btn" onclick="abrirPanelAbono()">Registrar abono</button>
+          <button type="button" class="shortcut-btn" onclick="abrirSeccionGestion('contactos')">Clientes / Prov.</button>
+          <button type="button" class="shortcut-btn" onclick="abrirSeccionGestion('estadisticas')">Estadísticas</button>
+          <button type="button" class="shortcut-btn" onclick="abrirSeccionGestion('reportes')">Reportes</button>
+        </div>
       </div>
     </section>
 
@@ -2642,14 +2681,29 @@
       document.getElementById("hoyEgreso").textContent = money(resHoy.egresos + resHoy.consumo);
       document.getElementById("totalPorCobrar").textContent = money(totalPorCobrar);
 
-      const queryHoy = document.getElementById("buscarMovsHoy").value;
-      const movsHoyFiltrados = filtrarMovimientosPorTexto(movsHoy, queryHoy);
-      renderListaMovimientos(
-        document.getElementById("listaHoy"),
-        movsHoyFiltrados,
-        true,
-        queryHoy ? "No hay movimientos hoy que coincidan con la búsqueda." : "Aún no hay movimientos registrados hoy."
-      );
+      const deudores = clientesConSaldo.filter((c) => c.saldo > 0);
+      const inicioDeudoresEl = document.getElementById("inicioDeudoresRapidos");
+      const topInicioDeudores = deudores.slice(0, 3);
+      inicioDeudoresEl.innerHTML = !topInicioDeudores.length
+        ? `<div class="empty">Sin saldos pendientes por cobrar en este momento.</div>`
+        : topInicioDeudores
+            .map((c) => {
+              const cantPendientes = c.facturasPendientes.length;
+              return `
+          <div class="list-item clickable accent-fiado" onclick="abrirDetalleContacto('cliente', '${c.id}', true)">
+            <div>
+              <div><strong>${escapeHtml(c.nombre)}</strong></div>
+              <div class="meta">${cantPendientes} factura${cantPendientes === 1 ? "" : "s"} pendiente${cantPendientes === 1 ? "" : "s"}</div>
+            </div>
+            <div class="debt-right">
+              <span class="amount-warn">${money(c.saldo)}</span>
+              <button type="button" class="btn btn-secondary btn-action" onclick="event.stopPropagation(); abrirPanelAbono('${c.id}', '')">Abonar</button>
+              <span class="chevron">›</span>
+            </div>
+          </div>
+        `;
+            })
+            .join("");
 
       const balPeriodo = document.getElementById("filtroBalance").value;
       const balTipo = document.getElementById("filtroTipoBalance").value;
@@ -2693,7 +2747,6 @@
       );
 
       const listaDeudasEl = document.getElementById("listaDeudas");
-      const deudores = clientesConSaldo.filter((c) => c.saldo > 0);
       listaDeudasEl.innerHTML = !deudores.length
         ? `<div class="empty">No hay deudas pendientes por cobrar.</div>`
         : deudores
@@ -2837,8 +2890,8 @@
       renderTodo();
     }
 
-    function cambiarGestionTab(gtabName) {
-      if (gestionTabActiva === gtabName) {
+    function cambiarGestionTab(gtabName, forzarAbrir = false) {
+      if (!forzarAbrir && gestionTabActiva === gtabName) {
         resetearGestionAlCerrar();
         return;
       }
@@ -2850,6 +2903,17 @@
         document.getElementById(`gtab-${tab}`).classList.toggle("hidden", tab !== gtabName);
       }
     }
+
+    window.abrirSeccionGestion = function (gtabName) {
+      cerrarPaneles();
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      document.getElementById("view-gestion").classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.view === "gestion");
+      });
+      cambiarGestionTab(gtabName, true);
+      renderTodo();
+    };
 
     window.cerrarPaneles = function () {
       document.getElementById("panelDetalleItem").classList.add("hidden");
@@ -3594,7 +3658,6 @@
     }
 
     document.getElementById("buscarContacto").addEventListener("input", renderTodo);
-    document.getElementById("buscarMovsHoy").addEventListener("input", renderTodo);
     document.getElementById("buscarMovsBalance").addEventListener("input", renderTodo);
 
     document.getElementById("btnExportar").addEventListener("click", async () => {
