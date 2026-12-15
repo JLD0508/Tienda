@@ -814,12 +814,13 @@
           <div class="value amount-warn" id="hoyFiado">$0</div>
         </div>
         <div class="stat">
-          <div class="label">Gastos y consumo (Hoy)</div>
+          <div class="label">Gastos pagados (Hoy)</div>
           <div class="value amount-neg" id="hoyEgreso">$0</div>
         </div>
         <div class="stat">
-          <div class="label">Total por cobrar</div>
+          <div class="label">Por cobrar / Por pagar</div>
           <div class="value" id="totalPorCobrar">$0</div>
+          <div class="meta" id="inicioResumenPorPagar" style="margin-top: 3px;">Por pagar: $0</div>
         </div>
       </div>
 
@@ -909,7 +910,7 @@
             <div class="value" id="balAbonos">$0</div>
           </div>
           <div class="stat">
-            <div class="label">Gastos operativos</div>
+            <div class="label">Gastos pagados</div>
             <div class="value amount-neg" id="balEgresos">$0</div>
           </div>
           <div class="stat">
@@ -917,14 +918,17 @@
             <div class="value amount-purple" id="balConsumo">$0</div>
           </div>
           <div class="stat">
+            <div class="label">Saldo pendiente por pagar</div>
+            <div class="value amount-warn" id="balPorPagar">$0</div>
+          </div>
+          <div class="stat">
             <div class="label">Ganancia estimada (Ventas)</div>
             <div class="value amount-pos" id="balGanancia">$0</div>
           </div>
-        </div>
-
-        <div class="stat">
-          <div class="label">Caja neta (Contado + Abonos − Gastos − Consumo)</div>
-          <div class="value" id="balNeto">$0</div>
+          <div class="stat">
+            <div class="label">Caja neta (Contado + Abonos − Pagos)</div>
+            <div class="value" id="balNeto">$0</div>
+          </div>
         </div>
       </div>
 
@@ -941,6 +945,12 @@
         <h2>Deudas pendientes por cobrar</h2>
         <div class="meta" style="margin-top: -6px; margin-bottom: 10px;">Toca la tarjeta de un cliente para ver sus facturas pendientes y abonar.</div>
         <div id="listaDeudas"></div>
+      </div>
+
+      <div class="card">
+        <h2>Cuentas pendientes por pagar</h2>
+        <div class="meta" style="margin-top: -6px; margin-bottom: 10px;">Gastos o compras que dejaste a crédito o con saldo pendiente. Toca uno para abonar.</div>
+        <div id="listaPorPagar"></div>
       </div>
     </section>
 
@@ -1214,7 +1224,7 @@
       <div id="contenidoDetalleItem" class="summary-box"></div>
 
       <button type="button" class="btn btn-primary hidden" id="btnDetalleAbonarFactura" style="margin-bottom: 10px;">Abonar a esta factura</button>
-      <button type="button" class="btn btn-primary hidden" id="btnDetalleAbonarProveedor" style="margin-bottom: 10px;">Registrar pago / abono al proveedor</button>
+      <button type="button" class="btn btn-primary hidden" id="btnDetalleAbonarProveedor" style="margin-bottom: 10px;">Registrar pago / abono pendiente</button>
 
       <div class="grid-2">
         <button type="button" class="btn btn-secondary" id="btnDetalleEditarItem">Editar</button>
@@ -1439,13 +1449,19 @@
             <button type="button" class="chip-btn chip-clear" data-clear="true">Limpiar</button>
           </div>
 
-          <label for="egresoObservacion">Observación / detalle (opcional)</label>
-          <input type="text" id="egresoObservacion" placeholder="Ej. Factura #104, entrega en mostrador, detalle..." />
+          <label>Estado de pago</label>
+          <div class="pay-toggle">
+            <button type="button" class="pay-option active-contado" id="btnGastoPagado">Pagado</button>
+            <button type="button" class="pay-option" id="btnGastoPendiente">Quedé debiendo</button>
+          </div>
 
           <div id="bloqueAbonoProveedorGasto" class="hidden">
-            <label for="egresoAbonoProveedor">Abono / pago inmediato al proveedor (opcional)</label>
-            <input type="number" id="egresoAbonoProveedor" inputmode="numeric" min="0" step="any" placeholder="Ej. 20000 (si pagas una parte hoy)" />
+            <label for="egresoAbonoProveedor">Abono inicial hoy (opcional · si dejas 0 queda todo pendiente)</label>
+            <input type="number" id="egresoAbonoProveedor" inputmode="numeric" min="0" step="any" placeholder="Ej. 20000 (si abonas una parte hoy)" />
           </div>
+
+          <label for="egresoObservacion">Observación / detalle (opcional)</label>
+          <input type="text" id="egresoObservacion" placeholder="Ej. Factura #104, entrega en mostrador, detalle..." />
 
           <div id="accionesNuevoGasto" class="grid-2">
             <button type="button" class="btn btn-expense-soft" id="btnGuardarGastoYOtro">Guardar y otro</button>
@@ -1529,10 +1545,10 @@
   <!-- MODAL DE PAGO / ABONO A PROVEEDOR -->
   <div id="modalAbonoProveedor" class="modal-backdrop center hidden" role="dialog" aria-modal="true" aria-labelledby="modalAbonoProvTitle">
     <div class="modal-card">
-      <h3 id="modalAbonoProvTitle">Registrar pago al proveedor</h3>
+      <h3 id="modalAbonoProvTitle">Registrar pago pendiente</h3>
       <div class="summary-box">
         <div class="summary-row">
-          <span>Proveedor</span>
+          <span>Proveedor / Referencia</span>
           <strong id="provAbonoNombre">—</strong>
         </div>
         <div class="summary-row">
@@ -1574,7 +1590,7 @@
 
   <script>
     const DB_NAME = "TiendaLaNuevaDB";
-    const DB_VERSION = 5;
+    const DB_VERSION = 6;
     const STORES = ["clientes", "proveedores", "ventas", "abonos", "egresos", "config"];
     const CONFIG_ID = "app_config";
 
@@ -1593,6 +1609,7 @@
 
     let db = null;
     let tipoPagoActual = "contado";
+    let estadoPagoGastoActual = "pagado";
     let abonoPendienteConfirmacion = null;
     let egresoAbonoProveedorActual = null;
     let detalleActual = null;
@@ -1653,6 +1670,26 @@
       const catId = venta.categoriaId || "venta_general";
       const pct = getPctGananciaVenta(catId);
       return (Number(venta.valor || 0) * pct) / 100;
+    }
+
+    function getInfoPagoGasto(egreso) {
+      const valor = Number(egreso.valor || 0);
+      const estado = egreso.estadoPago || (Number(egreso.abonoInicial || 0) > 0 ? "pendiente" : "pagado");
+      if (estado !== "pendiente") {
+        return {
+          estadoPago: "pagado",
+          pagadoHoy: valor,
+          saldoPendiente: 0
+        };
+      }
+      const pagadoInicial = Math.max(0, Math.min(valor, Number(egreso.abonoInicial || 0)));
+      const pagosPosteriores = Math.max(0, Number(egreso.pagosPosteriores || 0));
+      const pagadoTotal = Math.min(valor, pagadoInicial + pagosPosteriores);
+      return {
+        estadoPago: "pendiente",
+        pagadoHoy: pagadoTotal,
+        saldoPendiente: Math.max(0, valor - pagadoTotal)
+      };
     }
 
     function poblarSelectoresCategorias() {
@@ -2145,21 +2182,41 @@
           const esConsumo = catId === "consumo_interno";
           const catNombre = getNombreCategoriaGasto(catId);
           const provNom = e.proveedorId ? mapaProveedores[e.proveedorId] || "Proveedor" : null;
-          const abonoInicial = Number(e.abonoInicial || 0);
+          const pagoInfo = getInfoPagoGasto(e);
+          const estadoTag = pagoInfo.saldoPendiente > 0
+            ? ` · Debe ${money(pagoInfo.saldoPendiente)}`
+            : "";
           return {
             ...e,
             store: "egresos",
             categoriaId: catId,
-            categoriaNombre: provNom ? `${catNombre} · Prov: ${provNom}` : catNombre,
+            categoriaNombre: `${provNom ? `${catNombre} · Prov: ${provNom}` : catNombre}${estadoTag}`,
             observacion: e.observacion || "",
             proveedorNombre: provNom,
-            abonoInicial,
+            pagadoHoy: pagoInfo.pagadoHoy,
+            saldoPendiente: pagoInfo.saldoPendiente,
             kind: esConsumo ? "consumo" : "gasto",
-            accentClass: esConsumo ? "accent-consumo" : "accent-gasto",
+            accentClass: pagoInfo.saldoPendiente > 0
+              ? "accent-fiado"
+              : esConsumo
+              ? "accent-consumo"
+              : "accent-gasto",
             title: e.concepto || (esConsumo ? "Consumo interno" : "Gasto"),
-            badge: esConsumo ? "CONSUMO" : "GASTO",
-            badgeClass: esConsumo ? "badge-consumo" : "badge-egreso",
-            amountClass: esConsumo ? "amount-purple" : "amount-neg",
+            badge: pagoInfo.saldoPendiente > 0
+              ? "POR PAGAR"
+              : esConsumo
+              ? "CONSUMO"
+              : "GASTO",
+            badgeClass: pagoInfo.saldoPendiente > 0
+              ? "badge-fiado"
+              : esConsumo
+              ? "badge-consumo"
+              : "badge-egreso",
+            amountClass: pagoInfo.saldoPendiente > 0
+              ? "amount-warn"
+              : esConsumo
+              ? "amount-purple"
+              : "amount-neg",
             sign: "-"
           };
         })
@@ -2177,23 +2234,29 @@
       const abonosSum = movimientos
         .filter((m) => m.kind === "abono")
         .reduce((acc, m) => acc + Number(m.valor || 0), 0);
-      const egresosSum = movimientos
+
+      const egresosMovs = movimientos.filter((m) => m.kind === "gasto" || m.kind === "consumo");
+      const egresosPagados = movimientos
         .filter((m) => m.kind === "gasto")
-        .reduce((acc, m) => acc + Number(m.valor || 0), 0);
-      const consumoSum = movimientos
+        .reduce((acc, m) => acc + Number(m.pagadoHoy ?? m.valor ?? 0), 0);
+      const consumoPagado = movimientos
         .filter((m) => m.kind === "consumo")
-        .reduce((acc, m) => acc + Number(m.valor || 0), 0);
+        .reduce((acc, m) => acc + Number(m.pagadoHoy ?? m.valor ?? 0), 0);
+      const saldoPorPagar = egresosMovs
+        .reduce((acc, m) => acc + Number(m.saldoPendiente ?? 0), 0);
+
       const gananciaEstimada = ventasMovs.reduce(
         (acc, v) => acc + calcularGananciaVentaItem(v),
         0
       );
-      const neto = contado + abonosSum - egresosSum - consumoSum;
+      const neto = contado + abonosSum - egresosPagados - consumoPagado;
       return {
         contado,
         fiado,
         abonos: abonosSum,
-        egresos: egresosSum,
-        consumo: consumoSum,
+        egresos: egresosPagados,
+        consumo: consumoPagado,
+        saldoPorPagar,
         neto,
         gananciaEstimada
       };
@@ -2415,9 +2478,8 @@
         `;
       } else {
         const esConsumo = item.categoriaId === "consumo_interno";
-        const abonoProv = Number(item.abonoInicial || 0);
-        const restanteProv = Math.max(0, Number(item.valor || 0) - abonoProv);
-        const provNombre = item.proveedorId ? mapaProveedores[item.proveedorId] || "Proveedor" : null;
+        const pagoInfo = getInfoPagoGasto(item);
+        const provNombre = item.proveedorId ? mapaProveedores[item.proveedorId] || "Proveedor" : "Sin proveedor";
 
         document.getElementById("titleDetalleItem").textContent = esConsumo ? "Detalle de consumo interno" : "Detalle de gasto";
         document.getElementById("subtituloDetalleItem").textContent = formatFechaHora(item.createdAt);
@@ -2425,15 +2487,14 @@
           <div class="summary-row"><span>Concepto</span><strong>${escapeHtml(item.concepto || "—")}</strong></div>
           <div class="summary-row"><span>Categoría</span><strong>${escapeHtml(getNombreCategoriaGasto(item.categoriaId))}</strong></div>
           ${item.proveedorId ? `<div class="summary-row"><span>Proveedor</span><strong>${escapeHtml(provNombre)}</strong></div>` : ""}
+          <div class="summary-row"><span>Estado de pago</span><strong>${pagoInfo.saldoPendiente > 0 ? "Quedé debiendo" : "Pagado"}</strong></div>
           <div class="summary-row"><span>Valor total</span><strong class="${esConsumo ? "amount-purple" : "amount-neg"}">-${money(item.valor)}</strong></div>
-          ${item.proveedorId ? `
-            <div class="summary-row"><span>Pagado / abonado al proveedor</span><strong class="amount-pos">${money(abonoProv > 0 ? abonoProv : item.valor)}</strong></div>
-            ${abonoProv > 0 && restanteProv > 0 ? `<div class="summary-row"><span>Saldo pendiente con proveedor</span><strong class="amount-warn">${money(restanteProv)}</strong></div>` : ""}
-          ` : ""}
+          <div class="summary-row"><span>Pagado / abonado</span><strong class="amount-pos">${money(pagoInfo.pagadoHoy)}</strong></div>
+          ${pagoInfo.saldoPendiente > 0 ? `<div class="summary-row"><span>Saldo pendiente por pagar</span><strong class="amount-warn">${money(pagoInfo.saldoPendiente)}</strong></div>` : ""}
           <div class="summary-row"><span>Observación / detalle</span><strong>${item.observacion ? escapeHtml(item.observacion) : "Sin observación"}</strong></div>
         `;
 
-        if (item.proveedorId && abonoProv > 0 && restanteProv > 0) {
+        if (pagoInfo.saldoPendiente > 0) {
           btnAbonarProv.classList.remove("hidden");
           btnAbonarProv.onclick = () => abrirModalAbonoProveedor(item, provNombre);
         }
@@ -2444,17 +2505,16 @@
     }
 
     function abrirModalAbonoProveedor(egresoItem, provNombre) {
-      const pagado = Number(egresoItem.abonoInicial || 0);
-      const restante = Math.max(0, Number(egresoItem.valor || 0) - pagado);
-      if (restante <= 0) return;
+      const pagoInfo = getInfoPagoGasto(egresoItem);
+      if (pagoInfo.saldoPendiente <= 0) return;
 
       egresoAbonoProveedorActual = egresoItem;
-      document.getElementById("provAbonoNombre").textContent = provNombre || "Proveedor";
+      document.getElementById("provAbonoNombre").textContent = provNombre || (egresoItem.concepto || "Gasto");
       document.getElementById("provAbonoConcepto").textContent = egresoItem.concepto || "Compra";
-      document.getElementById("provAbonoRestante").textContent = money(restante);
+      document.getElementById("provAbonoRestante").textContent = money(pagoInfo.saldoPendiente);
       const inputMonto = document.getElementById("inputAbonoProveedorMonto");
-      inputMonto.value = restante;
-      inputMonto.max = restante;
+      inputMonto.value = pagoInfo.saldoPendiente;
+      inputMonto.max = pagoInfo.saldoPendiente;
       document.getElementById("modalAbonoProveedor").classList.remove("hidden");
       setTimeout(() => inputMonto.focus(), 60);
     }
@@ -2608,10 +2668,7 @@
           .filter((e) => e.proveedorId === id)
           .sort((a, b) => b.createdAt - a.createdAt);
         const totalProv = gastosProv.reduce((acc, e) => acc + Number(e.valor || 0), 0);
-        const saldoProv = gastosProv.reduce((acc, e) => {
-          const abIn = Number(e.abonoInicial || 0);
-          return acc + (abIn > 0 ? Math.max(0, Number(e.valor || 0) - abIn) : 0);
-        }, 0);
+        const saldoProv = gastosProv.reduce((acc, e) => acc + getInfoPagoGasto(e).saldoPendiente, 0);
         const pagadoProv = Math.max(0, totalProv - saldoProv);
 
         document.getElementById("detSaldoProveedor").textContent = money(saldoProv);
@@ -2624,17 +2681,17 @@
         } else {
           gastosProvEl.innerHTML = gastosProv
             .map((g) => {
-              const abonoIn = Number(g.abonoInicial || 0);
-              const resta = abonoIn > 0 ? Math.max(0, Number(g.valor || 0) - abonoIn) : 0;
-              const metaExtra = abonoIn > 0
-                ? ` · Abonado: ${money(abonoIn)} · Resta: ${money(resta)}`
-                : "";
+              const info = getInfoPagoGasto(g);
+              const resta = info.saldoPendiente;
+              const metaExtra = info.estadoPago === "pendiente"
+                ? ` · Pagado: ${money(info.pagadoHoy)} · Resta: ${money(resta)}`
+                : " · Pagado";
               return `
             <div class="list-item clickable ${resta > 0 ? "accent-fiado" : "accent-gasto"}" onclick="abrirDetalleMovimiento('egresos', '${g.id}')">
               <div>
                 <div>
                   <strong>${escapeHtml(g.concepto || "Compra a proveedor")}</strong>
-                  <span class="badge ${resta > 0 ? "badge-fiado" : "badge-egreso"}">${resta > 0 ? "SALDO PEND." : "GASTO"}</span>
+                  <span class="badge ${resta > 0 ? "badge-fiado" : "badge-egreso"}">${resta > 0 ? "POR PAGAR" : "PAGADO"}</span>
                 </div>
                 <div class="meta">${escapeHtml(getNombreCategoriaGasto(g.categoriaId))} · ${formatFechaHora(g.createdAt)}${metaExtra}</div>
                 ${g.observacion ? `<div class="obs-text">${escapeHtml(g.observacion)}</div>` : ""}
@@ -2665,11 +2722,25 @@
       const clientesConSaldo = await calcularSaldosClientes();
       const totalPorCobrar = clientesConSaldo.reduce((acc, c) => acc + c.saldo, 0);
 
-      const pendientes = [...clientes, ...proveedores, ...ventas, ...abonos, ...egresos].filter(
+      const pendientesPorPagar = egresos
+        .map((e) => {
+          const info = getInfoPagoGasto(e);
+          return {
+            ...e,
+            ...info,
+            proveedorNombre: e.proveedorId ? mapaProveedores[e.proveedorId] || "Proveedor" : null
+          };
+        })
+        .filter((e) => e.saldoPendiente > 0)
+        .sort((a, b) => b.saldoPendiente - a.saldoPendiente || b.createdAt - a.createdAt);
+
+      const totalPorPagar = pendientesPorPagar.reduce((acc, e) => acc + e.saldoPendiente, 0);
+
+      const pendientesSync = [...clientes, ...proveedores, ...ventas, ...abonos, ...egresos].filter(
         (x) => x.sincronizado === false
       ).length;
       document.getElementById("pendingSyncBadge").textContent =
-        pendientes > 0 ? `Local · ${pendientes} sin nube` : "Local al día";
+        pendientesSync > 0 ? `Local · ${pendientesSync} sin nube` : "Local al día";
 
       const todosMovs = construirMovimientos(ventas, abonos, egresos, mapaClientes, mapaProveedores);
 
@@ -2680,6 +2751,7 @@
       document.getElementById("hoyFiado").textContent = money(resHoy.fiado);
       document.getElementById("hoyEgreso").textContent = money(resHoy.egresos + resHoy.consumo);
       document.getElementById("totalPorCobrar").textContent = money(totalPorCobrar);
+      document.getElementById("inicioResumenPorPagar").textContent = `Por pagar: ${money(totalPorPagar)}`;
 
       const deudores = clientesConSaldo.filter((c) => c.saldo > 0);
       const inicioDeudoresEl = document.getElementById("inicioDeudoresRapidos");
@@ -2728,6 +2800,7 @@
       document.getElementById("balAbonos").textContent = money(resBal.abonos);
       document.getElementById("balEgresos").textContent = money(resBal.egresos);
       document.getElementById("balConsumo").textContent = money(resBal.consumo);
+      document.getElementById("balPorPagar").textContent = money(resBal.saldoPorPagar);
       document.getElementById("balNeto").textContent = money(resBal.neto);
       document.getElementById("balGanancia").textContent = money(resBal.gananciaEstimada);
 
@@ -2768,6 +2841,35 @@
             })
             .join("");
 
+      const listaPorPagarEl = document.getElementById("listaPorPagar");
+      listaPorPagarEl.innerHTML = !pendientesPorPagar.length
+        ? `<div class="empty">No tienes saldos pendientes por pagar.</div>`
+        : pendientesPorPagar
+            .map((e) => {
+              const sub = [
+                getNombreCategoriaGasto(e.categoriaId),
+                e.proveedorNombre ? `Prov: ${e.proveedorNombre}` : null,
+                e.pagadoHoy > 0 ? `Abonado: ${money(e.pagadoHoy)}` : "Sin abono"
+              ]
+                .filter(Boolean)
+                .join(" · ");
+              const provEsc = escapeHtml(e.proveedorNombre || e.concepto || "Gasto");
+              return `
+          <div class="list-item clickable accent-fiado" onclick="abrirDetalleMovimiento('egresos', '${e.id}')">
+            <div>
+              <div><strong>${escapeHtml(e.concepto || "Gasto pendiente")}</strong></div>
+              <div class="meta">${escapeHtml(sub)}</div>
+            </div>
+            <div class="debt-right">
+              <span class="amount-warn">${money(e.saldoPendiente)}</span>
+              <button type="button" class="btn btn-secondary btn-action" onclick='event.stopPropagation(); abrirModalAbonoProveedor(${JSON.stringify(e.id)}, ${JSON.stringify(e.proveedorNombre || e.concepto || "Gasto")})'>Abonar</button>
+              <span class="chevron">›</span>
+            </div>
+          </div>
+        `;
+            })
+            .join("");
+
       const filtroTipoCont = document.getElementById("filtroTipoContacto").value;
       const textoBusqueda = document.getElementById("buscarContacto").value.trim().toLowerCase();
 
@@ -2782,16 +2884,17 @@
           totalFiado: c.totalFiado
         })),
         ...proveedores.map((p) => {
-          const totalProv = egresos
-            .filter((e) => e.proveedorId === p.id)
-            .reduce((acc, e) => acc + Number(e.valor || 0), 0);
+          const gastosP = egresos.filter((e) => e.proveedorId === p.id);
+          const totalProv = gastosP.reduce((acc, e) => acc + Number(e.valor || 0), 0);
+          const deudaProv = gastosP.reduce((acc, e) => acc + getInfoPagoGasto(e).saldoPendiente, 0);
           return {
             id: p.id,
             tipo: "proveedor",
             nombre: p.nombre,
             telefono: p.telefono || "",
             nota: p.nota || "",
-            totalProv
+            totalProv,
+            deudaProv
           };
         })
       ]
@@ -2821,13 +2924,15 @@
           `;
               }
               return `
-            <div class="list-item clickable accent-gasto" onclick="abrirDetalleContacto('proveedor', '${item.id}', false)">
+            <div class="list-item clickable ${item.deudaProv > 0 ? "accent-fiado" : "accent-gasto"}" onclick="abrirDetalleContacto('proveedor', '${item.id}', false)">
               <div>
                 <div><strong>${escapeHtml(item.nombre)}</strong><span class="badge badge-egreso">PROVEEDOR</span></div>
-                <div class="meta">${escapeHtml(item.telefono || item.nota || "Ver compras y datos")}</div>
+                <div class="meta">${item.deudaProv > 0 ? `Por pagar: ${money(item.deudaProv)} · ` : ""}${escapeHtml(item.telefono || item.nota || "Ver compras y datos")}</div>
               </div>
               <div class="item-right-col">
-                <span class="amount-neg">${money(item.totalProv)}</span>
+                <span class="${item.deudaProv > 0 ? "amount-warn" : "amount-neg"}">
+                  ${item.deudaProv > 0 ? `Debe ${money(item.deudaProv)}` : money(item.totalProv)}
+                </span>
                 <span class="chevron">›</span>
               </div>
             </div>
@@ -2869,6 +2974,27 @@
         false
       );
     }
+
+    window.abrirModalAbonoProveedorPorId = async function (egresoId, provNombreFallback = "") {
+      const [egresoItem, proveedores] = await Promise.all([
+        getItem("egresos", egresoId),
+        getAllItems("proveedores")
+      ]);
+      if (!egresoItem) return;
+      const provNombre = egresoItem.proveedorId
+        ? proveedores.find((p) => p.id === egresoItem.proveedorId)?.nombre || provNombreFallback
+        : provNombreFallback;
+      abrirModalAbonoProveedor(egresoItem, provNombre);
+    };
+
+    const _origAbrirModalAbonoProveedor = abrirModalAbonoProveedor;
+    abrirModalAbonoProveedor = function (egresoItemOrId, provNombre = "") {
+      if (typeof egresoItemOrId === "string") {
+        window.abrirModalAbonoProveedorPorId(egresoItemOrId, provNombre);
+        return;
+      }
+      _origAbrirModalAbonoProveedor(egresoItemOrId, provNombre);
+    };
 
     function resetearGestionAlCerrar() {
       gestionTabActiva = null;
@@ -2991,6 +3117,15 @@
       setTimeout(() => document.getElementById("ventaValor").focus(), 60);
     };
 
+    function setEstadoPagoGasto(estado) {
+      estadoPagoGastoActual = estado === "pendiente" ? "pendiente" : "pagado";
+      const btnPagado = document.getElementById("btnGastoPagado");
+      const btnPendiente = document.getElementById("btnGastoPendiente");
+      btnPagado.classList.toggle("active-contado", estadoPagoGastoActual === "pagado");
+      btnPendiente.classList.toggle("active-fiado", estadoPagoGastoActual === "pendiente");
+      actualizarVisibilidadAbonoProveedorGasto();
+    }
+
     function actualizarVisibilidadProveedorGasto() {
       const cat = document.getElementById("egresoCategoria").value;
       const esConsumo = cat === "consumo_interno";
@@ -2999,9 +3134,7 @@
     }
 
     function actualizarVisibilidadAbonoProveedorGasto() {
-      const cat = document.getElementById("egresoCategoria").value;
-      const prov = document.getElementById("egresoProveedor").value;
-      const mostrar = !editandoMovimiento && cat !== "consumo_interno" && Boolean(prov);
+      const mostrar = estadoPagoGastoActual === "pendiente";
       document.getElementById("bloqueAbonoProveedorGasto").classList.toggle("hidden", !mostrar);
     }
 
@@ -3013,6 +3146,7 @@
       document.getElementById("egresoValor").value = "";
       document.getElementById("egresoObservacion").value = "";
       document.getElementById("egresoAbonoProveedor").value = "";
+      setEstadoPagoGasto("pagado");
       actualizarVisibilidadProveedorGasto();
     }
 
@@ -3032,11 +3166,15 @@
         btnOtro.classList.add("hidden");
         accionesWrap.classList.remove("grid-2");
 
+        const pagoInfo = getInfoPagoGasto(itemEditar);
         document.getElementById("egresoCategoria").value = itemEditar.categoriaId || "operacion_varios";
         document.getElementById("egresoProveedor").value = itemEditar.proveedorId || "";
         document.getElementById("egresoConcepto").value = itemEditar.concepto || "";
         document.getElementById("egresoValor").value = itemEditar.valor;
         document.getElementById("egresoObservacion").value = itemEditar.observacion || "";
+        document.getElementById("egresoAbonoProveedor").value =
+          pagoInfo.estadoPago === "pendiente" ? Number(itemEditar.abonoInicial || 0) : "";
+        setEstadoPagoGasto(pagoInfo.estadoPago);
         actualizarVisibilidadProveedorGasto();
       } else {
         editandoMovimiento = null;
@@ -3178,6 +3316,9 @@
 
     document.getElementById("btnContado").addEventListener("click", () => setTipoPago("contado"));
     document.getElementById("btnFiado").addEventListener("click", () => setTipoPago("fiado"));
+
+    document.getElementById("btnGastoPagado").addEventListener("click", () => setEstadoPagoGasto("pagado"));
+    document.getElementById("btnGastoPendiente").addEventListener("click", () => setEstadoPagoGasto("pendiente"));
 
     document.getElementById("buscarClienteVenta").addEventListener("input", (e) => {
       refrescarSelectoresContactos(e.target.value, document.getElementById("buscarProveedorGasto").value, true);
@@ -3492,19 +3633,22 @@
       e.preventDefault();
       if (!egresoAbonoProveedorActual) return;
       const extra = Number(document.getElementById("inputAbonoProveedorMonto").value);
-      const pagadoActual = Number(egresoAbonoProveedorActual.abonoInicial || 0);
-      const total = Number(egresoAbonoProveedorActual.valor || 0);
-      const restante = Math.max(0, total - pagadoActual);
+      const info = getInfoPagoGasto(egresoAbonoProveedorActual);
+      const restante = info.saldoPendiente;
 
       if (!extra || extra <= 0 || extra > restante) {
         showToast(`Ingresa un monto válido (máximo ${money(restante)})`);
         return;
       }
 
-      const nuevoAbonado = pagadoActual + extra;
+      const pagosPrevios = Number(egresoAbonoProveedorActual.pagosPosteriores || 0);
+      const nuevoTotalPagado = info.pagadoHoy + extra;
+      const quedaSaldo = nuevoTotalPagado < Number(egresoAbonoProveedorActual.valor || 0);
+
       await putItem("egresos", {
         ...egresoAbonoProveedorActual,
-        abonoInicial: nuevoAbonado >= total ? 0 : nuevoAbonado,
+        estadoPago: quedaSaldo ? "pendiente" : "pagado",
+        pagosPosteriores: pagosPrevios + extra,
         updatedAt: Date.now(),
         sincronizado: false
       });
@@ -3512,8 +3656,10 @@
       const idReg = egresoAbonoProveedorActual.id;
       egresoAbonoProveedorActual = null;
       document.getElementById("modalAbonoProveedor").classList.add("hidden");
-      showToast(`Pago de ${money(extra)} registrado al proveedor`);
-      await renderDetalleMovimiento("egresos", idReg);
+      showToast(`Pago de ${money(extra)} registrado`);
+      if (!document.getElementById("panelDetalleItem").classList.contains("hidden")) {
+        await renderDetalleMovimiento("egresos", idReg);
+      }
       await renderTodo();
     });
 
@@ -3527,7 +3673,7 @@
       const valor = Number(document.getElementById("egresoValor").value);
       const observacion = document.getElementById("egresoObservacion").value.trim();
       const abonoInicial =
-        !editandoMovimiento && proveedorId
+        estadoPagoGastoActual === "pendiente"
           ? Number(document.getElementById("egresoAbonoProveedor").value || 0)
           : 0;
 
@@ -3540,7 +3686,7 @@
         return;
       }
       if (abonoInicial < 0 || abonoInicial > valor) {
-        showToast("El abono al proveedor debe estar entre $0 y el total del gasto");
+        showToast("El abono inicial debe estar entre $0 y el total del gasto");
         return;
       }
 
@@ -3549,6 +3695,10 @@
         const provsAll = await getAllItems("proveedores");
         proveedorNombre = provsAll.find((p) => p.id === proveedorId)?.nombre || "Proveedor";
       }
+
+      const estadoFinal =
+        estadoPagoGastoActual === "pendiente" && abonoInicial < valor ? "pendiente" : "pagado";
+      const abonoGuardado = estadoFinal === "pendiente" ? abonoInicial : 0;
 
       if (editandoMovimiento && editandoMovimiento.store === "egresos") {
         const previo = await getItem("egresos", editandoMovimiento.id);
@@ -3559,6 +3709,9 @@
           concepto,
           valor,
           observacion,
+          estadoPago: estadoFinal,
+          abonoInicial: abonoGuardado,
+          pagosPosteriores: 0,
           updatedAt: Date.now(),
           sincronizado: false
         });
@@ -3575,23 +3728,27 @@
         concepto,
         valor,
         observacion,
-        abonoInicial
+        estadoPago: estadoFinal,
+        abonoInicial: abonoGuardado,
+        pagosPosteriores: 0
       });
 
       prepararCamposNuevoGasto();
       await renderTodo();
 
+      const saldoPendienteCreado = estadoFinal === "pendiente" ? Math.max(0, valor - abonoGuardado) : 0;
+
       if (mostrarConfirmacionOtro) {
         const partes = [
           concepto,
           getNombreCategoriaGasto(categoriaId),
-          money(valor)
+          money(valor),
+          saldoPendienteCreado > 0
+            ? `Debe: ${money(saldoPendienteCreado)}${abonoGuardado > 0 ? ` (Abono: ${money(abonoGuardado)})` : ""}`
+            : "Pagado"
         ];
         if (proveedorId && proveedorNombre) {
           partes.push(`Prov: ${proveedorNombre}`);
-        }
-        if (abonoInicial > 0) {
-          partes.push(`Abono inicial: ${money(abonoInicial)}`);
         }
         if (observacion) {
           partes.push(`Obs: ${observacion}`);
@@ -3601,7 +3758,7 @@
         document.getElementById("btnPrepararOtroGasto").focus();
       } else {
         cerrarPaneles();
-        showToast("Gasto guardado");
+        showToast(saldoPendienteCreado > 0 ? "Gasto guardado con saldo pendiente" : "Gasto guardado");
       }
     }
 
