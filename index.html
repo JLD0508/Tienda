@@ -118,6 +118,38 @@
       font-size: 1.03rem;
     }
 
+    .confirm-inline-card {
+      background: var(--success-soft);
+      border: 1.5px solid rgba(19, 115, 51, 0.28);
+      border-radius: var(--radius);
+      padding: 15px;
+      margin-bottom: 14px;
+      animation: fadeSlideIn 0.16s ease-out;
+    }
+
+    .confirm-inline-card.expense-mode {
+      background: var(--danger-soft);
+      border-color: rgba(197, 34, 31, 0.26);
+    }
+
+    .confirm-inline-title {
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--success);
+      margin-bottom: 6px;
+    }
+
+    .confirm-inline-card.expense-mode .confirm-inline-title {
+      color: var(--danger);
+    }
+
+    .confirm-inline-detail {
+      font-size: 0.92rem;
+      color: var(--text);
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -577,7 +609,6 @@
       transition: width 0.25s ease;
     }
 
-    /* PANTALLAS COMPLETAS */
     .full-screen-panel {
       position: fixed;
       inset: 0;
@@ -865,7 +896,7 @@
       </div>
     </section>
 
-    <!-- 3. DEUDAS (SOLO SALDOS Y FACTURAS PENDIENTES) -->
+    <!-- 3. DEUDAS -->
     <section id="view-deudas" class="view">
       <div class="card">
         <h2>Deudas pendientes por cobrar</h2>
@@ -1250,7 +1281,13 @@
     </div>
 
     <div class="full-screen-body">
-      <div class="card">
+      <div id="confirmacionVentaOtra" class="confirm-inline-card hidden">
+        <div class="confirm-inline-title">✓ Venta registrada correctamente</div>
+        <div class="confirm-inline-detail" id="detalleConfirmacionVenta"></div>
+        <button type="button" class="btn btn-sale" id="btnPrepararOtraVenta">Crear otra venta</button>
+      </div>
+
+      <div class="card" id="cardFormVenta">
         <form id="formVenta">
           <label for="ventaCategoria">Categoría de la venta</label>
           <select id="ventaCategoria" required></select>
@@ -1318,7 +1355,13 @@
     </div>
 
     <div class="full-screen-body">
-      <div class="card">
+      <div id="confirmacionGastoOtro" class="confirm-inline-card expense-mode hidden">
+        <div class="confirm-inline-title">✓ Gasto registrado correctamente</div>
+        <div class="confirm-inline-detail" id="detalleConfirmacionGasto"></div>
+        <button type="button" class="btn btn-expense" id="btnPrepararOtroGasto">Crear otro gasto</button>
+      </div>
+
+      <div class="card" id="cardFormGasto">
         <form id="formEgreso">
           <label for="egresoCategoria">Tipo / Categoría del gasto</label>
           <select id="egresoCategoria" required></select>
@@ -1848,7 +1891,6 @@
         getAllItems("proveedores")
       ]);
 
-      // CLIENTES EN VENTA
       const selVenta = document.getElementById("ventaCliente");
       const currentVenta = selVenta.value;
       const qCli = (filtroClienteTexto || "").trim().toLowerCase();
@@ -1865,16 +1907,11 @@
       }
 
       if (qCli && autoSelectMatch) {
-        if (clientesFiltrados.length > 0) {
-          selVenta.value = clientesFiltrados[0].id;
-        } else {
-          selVenta.value = "";
-        }
+        selVenta.value = clientesFiltrados.length > 0 ? clientesFiltrados[0].id : "";
       } else if (currentVenta && clientesFiltrados.some((c) => c.id === currentVenta)) {
         selVenta.value = currentVenta;
       }
 
-      // ABONOS
       const selAbono = document.getElementById("abonoCliente");
       const currentAbono = selAbono.value;
       const deudores = clientesConSaldo.filter((c) => c.saldo > 0);
@@ -1889,7 +1926,6 @@
         selAbono.value = currentAbono;
       }
 
-      // PROVEEDORES EN GASTO
       const selProv = document.getElementById("egresoProveedor");
       const currentProv = selProv.value;
       const qProv = (filtroProveedorTexto || "").trim().toLowerCase();
@@ -1906,11 +1942,7 @@
       }
 
       if (qProv && autoSelectMatch) {
-        if (provOrdenados.length > 0) {
-          selProv.value = provOrdenados[0].id;
-        } else {
-          selProv.value = "";
-        }
+        selProv.value = provOrdenados.length > 0 ? provOrdenados[0].id : "";
       } else if (currentProv && provOrdenados.some((p) => p.id === currentProv)) {
         selProv.value = currentProv;
       }
@@ -2602,7 +2634,6 @@
 
       const todosMovs = construirMovimientos(ventas, abonos, egresos, mapaClientes, mapaProveedores);
 
-      // 1. INICIO
       const rangoHoy = getRangeByPeriod("hoy");
       const movsHoy = todosMovs.filter((m) => m.createdAt >= rangoHoy.desde && m.createdAt <= rangoHoy.hasta);
       const resHoy = resumirMovimientos(movsHoy);
@@ -2620,7 +2651,6 @@
         queryHoy ? "No hay movimientos hoy que coincidan con la búsqueda." : "Aún no hay movimientos registrados hoy."
       );
 
-      // 2. BALANCE
       const balPeriodo = document.getElementById("filtroBalance").value;
       const balTipo = document.getElementById("filtroTipoBalance").value;
       const balCat = document.getElementById("filtroCategoriaBalance").value;
@@ -2662,7 +2692,6 @@
         "No hay movimientos para los filtros seleccionados."
       );
 
-      // 3. DEUDAS
       const listaDeudasEl = document.getElementById("listaDeudas");
       const deudores = clientesConSaldo.filter((c) => c.saldo > 0);
       listaDeudasEl.innerHTML = !deudores.length
@@ -2686,7 +2715,6 @@
             })
             .join("");
 
-      // 4. GESTIÓN -> CLIENTES Y PROVEEDORES
       const filtroTipoCont = document.getElementById("filtroTipoContacto").value;
       const textoBusqueda = document.getElementById("buscarContacto").value.trim().toLowerCase();
 
@@ -2754,10 +2782,8 @@
             })
             .join("");
 
-      // 4. GESTIÓN -> ESTADÍSTICAS
       renderEstadisticas(ventas, abonos, egresos, clientesConSaldo);
 
-      // 4. GESTIÓN -> REPORTES
       const repPeriodo = document.getElementById("filtroReporte").value;
       const repCat = document.getElementById("filtroCategoriaReporte").value;
       const rangoRep = getRangeByPeriod(repPeriodo);
@@ -2833,6 +2859,8 @@
       document.getElementById("panelAbono").classList.add("hidden");
       document.getElementById("modalConfirmAbono").classList.add("hidden");
       document.getElementById("modalAbonoProveedor").classList.add("hidden");
+      document.getElementById("confirmacionVentaOtra").classList.add("hidden");
+      document.getElementById("confirmacionGastoOtro").classList.add("hidden");
       abonoPendienteConfirmacion = null;
       egresoAbonoProveedorActual = null;
       detalleActual = null;
@@ -2851,6 +2879,17 @@
       await renderDetalleContacto(tipo, id, soloPendiente);
       document.getElementById("panelDetalleCliente").classList.remove("hidden");
     };
+
+    function prepararCamposNuevaVenta() {
+      document.getElementById("ventaCategoria").value =
+        appConfig.ultimaCategoriaVenta || "venta_general";
+      document.getElementById("ventaValor").value = "";
+      document.getElementById("ventaObservacion").value = "";
+      document.getElementById("buscarClienteVenta").value = "";
+      document.getElementById("ventaCliente").value = "";
+      document.getElementById("ventaAbonoInicial").value = "";
+      setTipoPago(appConfig.defaultPago || "contado");
+    }
 
     window.abrirPanelVenta = async function (itemEditar = null) {
       cerrarPaneles();
@@ -2880,15 +2919,8 @@
         document.getElementById("btnSubmitVenta").textContent = "Guardar venta";
         btnOtra.classList.remove("hidden");
         accionesWrap.classList.add("grid-2");
-
-        document.getElementById("ventaCategoria").value =
-          appConfig.ultimaCategoriaVenta || "venta_general";
-        document.getElementById("ventaValor").value = "";
-        document.getElementById("ventaObservacion").value = "";
-        document.getElementById("ventaCliente").value = "";
-        document.getElementById("ventaAbonoInicial").value = "";
         document.getElementById("bloqueAbonoInicialVenta").classList.remove("hidden");
-        setTipoPago(appConfig.defaultPago || "contado");
+        prepararCamposNuevaVenta();
       }
 
       document.getElementById("panelVenta").classList.remove("hidden");
@@ -2907,6 +2939,17 @@
       const prov = document.getElementById("egresoProveedor").value;
       const mostrar = !editandoMovimiento && cat !== "consumo_interno" && Boolean(prov);
       document.getElementById("bloqueAbonoProveedorGasto").classList.toggle("hidden", !mostrar);
+    }
+
+    function prepararCamposNuevoGasto() {
+      document.getElementById("egresoCategoria").value = "mercancia_proveedores";
+      document.getElementById("buscarProveedorGasto").value = "";
+      document.getElementById("egresoProveedor").value = "";
+      document.getElementById("egresoConcepto").value = "";
+      document.getElementById("egresoValor").value = "";
+      document.getElementById("egresoObservacion").value = "";
+      document.getElementById("egresoAbonoProveedor").value = "";
+      actualizarVisibilidadProveedorGasto();
     }
 
     window.abrirPanelGasto = async function (itemEditar = null) {
@@ -2930,22 +2973,16 @@
         document.getElementById("egresoConcepto").value = itemEditar.concepto || "";
         document.getElementById("egresoValor").value = itemEditar.valor;
         document.getElementById("egresoObservacion").value = itemEditar.observacion || "";
+        actualizarVisibilidadProveedorGasto();
       } else {
         editandoMovimiento = null;
         document.getElementById("titlePanelGasto").textContent = "Nuevo gasto";
         document.getElementById("btnSubmitGasto").textContent = "Guardar gasto";
         btnOtro.classList.remove("hidden");
         accionesWrap.classList.add("grid-2");
-
-        document.getElementById("egresoCategoria").value = "mercancia_proveedores";
-        document.getElementById("egresoProveedor").value = "";
-        document.getElementById("egresoConcepto").value = "";
-        document.getElementById("egresoValor").value = "";
-        document.getElementById("egresoObservacion").value = "";
-        document.getElementById("egresoAbonoProveedor").value = "";
+        prepararCamposNuevoGasto();
       }
 
-      actualizarVisibilidadProveedorGasto();
       document.getElementById("panelGasto").classList.remove("hidden");
       setTimeout(() => document.getElementById("egresoConcepto").focus(), 60);
     };
@@ -3158,7 +3195,7 @@
       await renderTodo();
     });
 
-    async function procesarGuardadoVenta(mantenerAbierta = false) {
+    async function procesarGuardadoVenta(mostrarConfirmacionOtra = false) {
       const categoriaId = document.getElementById("ventaCategoria").value || "venta_general";
       const valor = Number(document.getElementById("ventaValor").value);
       const observacion = document.getElementById("ventaObservacion").value.trim();
@@ -3168,6 +3205,7 @@
       }
 
       let clienteId = null;
+      let clienteNombre = "";
       let abonoInicial = 0;
       if (tipoPagoActual === "fiado") {
         clienteId = document.getElementById("ventaCliente").value;
@@ -3175,6 +3213,9 @@
           showToast("Debes elegir un cliente para venta fiada");
           return;
         }
+        const clientesAll = await getAllItems("clientes");
+        clienteNombre = clientesAll.find((c) => c.id === clienteId)?.nombre || "Cliente";
+
         abonoInicial = Number(document.getElementById("ventaAbonoInicial").value || 0);
         if (abonoInicial < 0) {
           showToast("El abono inicial no puede ser negativo");
@@ -3226,30 +3267,34 @@
       appConfig.ultimaCategoriaVenta = categoriaId;
       await putItem("config", appConfig);
 
-      document.getElementById("ventaValor").value = "";
-      document.getElementById("ventaObservacion").value = "";
-      document.getElementById("buscarClienteVenta").value = "";
-      document.getElementById("ventaCliente").value = "";
-      document.getElementById("ventaAbonoInicial").value = "";
+      prepararCamposNuevaVenta();
+      await renderTodo();
 
-      const msg =
-        tipoPagoActual === "fiado" && abonoInicial > 0
-          ? `Venta fiada guardada con abono de ${money(abonoInicial)}`
-          : tipoPagoActual === "fiado"
-            ? `Venta fiada (${getNombreCategoriaVenta(categoriaId)}) guardada`
-            : `Venta de contado (${getNombreCategoriaVenta(categoriaId)}) guardada`;
-
-      if (mantenerAbierta) {
-        setTipoPago(appConfig.defaultPago || "contado");
-        showToast(msg);
-        await renderTodo();
-        setTimeout(() => document.getElementById("ventaValor").focus(), 40);
+      if (mostrarConfirmacionOtra) {
+        const partes = [
+          tipoPagoActual === "fiado" ? `Fiada · ${clienteNombre}` : "Contado",
+          getNombreCategoriaVenta(categoriaId),
+          money(valor)
+        ];
+        if (tipoPagoActual === "fiado" && abonoInicial > 0) {
+          partes.push(`Abono inicial: ${money(abonoInicial)}`);
+        }
+        if (observacion) {
+          partes.push(`Obs: ${observacion}`);
+        }
+        document.getElementById("detalleConfirmacionVenta").textContent = partes.join(" · ");
+        document.getElementById("confirmacionVentaOtra").classList.remove("hidden");
+        document.getElementById("btnPrepararOtraVenta").focus();
       } else {
         cerrarPaneles();
-        showToast(msg);
-        await renderTodo();
+        showToast("Venta guardada");
       }
     }
+
+    document.getElementById("btnPrepararOtraVenta").addEventListener("click", () => {
+      document.getElementById("confirmacionVentaOtra").classList.add("hidden");
+      setTimeout(() => document.getElementById("ventaValor").focus(), 40);
+    });
 
     document.getElementById("formVenta").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -3408,7 +3453,7 @@
       await renderTodo();
     });
 
-    async function procesarGuardadoGasto(mantenerAbierto = false) {
+    async function procesarGuardadoGasto(mostrarConfirmacionOtro = false) {
       const categoriaId = document.getElementById("egresoCategoria").value || "operacion_varios";
       const proveedorId =
         categoriaId === "consumo_interno"
@@ -3433,6 +3478,12 @@
       if (abonoInicial < 0 || abonoInicial > valor) {
         showToast("El abono al proveedor debe estar entre $0 y el total del gasto");
         return;
+      }
+
+      let proveedorNombre = "";
+      if (proveedorId) {
+        const provsAll = await getAllItems("proveedores");
+        proveedorNombre = provsAll.find((p) => p.id === proveedorId)?.nombre || "Proveedor";
       }
 
       if (editandoMovimiento && editandoMovimiento.store === "egresos") {
@@ -3463,29 +3514,37 @@
         abonoInicial
       });
 
-      document.getElementById("egresoConcepto").value = "";
-      document.getElementById("egresoValor").value = "";
-      document.getElementById("egresoObservacion").value = "";
-      document.getElementById("buscarProveedorGasto").value = "";
-      document.getElementById("egresoProveedor").value = "";
-      document.getElementById("egresoAbonoProveedor").value = "";
-      actualizarVisibilidadProveedorGasto();
+      prepararCamposNuevoGasto();
+      await renderTodo();
 
-      const msg =
-        abonoInicial > 0
-          ? `${getNombreCategoriaGasto(categoriaId)} guardado con abono de ${money(abonoInicial)}`
-          : `${getNombreCategoriaGasto(categoriaId)} guardado`;
-
-      if (mantenerAbierto) {
-        showToast(msg);
-        await renderTodo();
-        setTimeout(() => document.getElementById("egresoConcepto").focus(), 40);
+      if (mostrarConfirmacionOtro) {
+        const partes = [
+          concepto,
+          getNombreCategoriaGasto(categoriaId),
+          money(valor)
+        ];
+        if (proveedorId && proveedorNombre) {
+          partes.push(`Prov: ${proveedorNombre}`);
+        }
+        if (abonoInicial > 0) {
+          partes.push(`Abono inicial: ${money(abonoInicial)}`);
+        }
+        if (observacion) {
+          partes.push(`Obs: ${observacion}`);
+        }
+        document.getElementById("detalleConfirmacionGasto").textContent = partes.join(" · ");
+        document.getElementById("confirmacionGastoOtro").classList.remove("hidden");
+        document.getElementById("btnPrepararOtroGasto").focus();
       } else {
         cerrarPaneles();
-        showToast(msg);
-        await renderTodo();
+        showToast("Gasto guardado");
       }
     }
+
+    document.getElementById("btnPrepararOtroGasto").addEventListener("click", () => {
+      document.getElementById("confirmacionGastoOtro").classList.add("hidden");
+      setTimeout(() => document.getElementById("egresoConcepto").focus(), 40);
+    });
 
     document.getElementById("formEgreso").addEventListener("submit", async (e) => {
       e.preventDefault();
