@@ -721,17 +721,21 @@
       </div>
 
       <div class="pill-tabs-4">
-        <button type="button" class="pill-tab-btn active" data-gtab="contactos">Clientes / Prov.</button>
+        <button type="button" class="pill-tab-btn" data-gtab="contactos">Clientes / Prov.</button>
         <button type="button" class="pill-tab-btn" data-gtab="estadisticas">Estadísticas</button>
         <button type="button" class="pill-tab-btn" data-gtab="reportes">Reportes</button>
         <button type="button" class="pill-tab-btn" data-gtab="config">Ajustes</button>
       </div>
 
       <!-- SUBSECCIÓN GESTIÓN: CLIENTES Y PROVEEDORES -->
-      <div id="gtab-contactos">
+      <div id="gtab-contactos" class="hidden">
         <div class="card">
-          <h2>Agregar cliente o proveedor</h2>
-          <form id="formContacto">
+          <div class="row-flex" style="justify-content: space-between; margin-bottom: 10px;">
+            <h2 style="margin: 0;">Directorio de clientes y proveedores</h2>
+            <button type="button" class="btn btn-primary btn-action" id="btnToggleFormContacto">+ Nuevo</button>
+          </div>
+
+          <form id="formContacto" class="hidden" style="background: var(--bg); padding: 12px; border-radius: 12px; margin-bottom: 14px;">
             <div class="grid-2">
               <div>
                 <label for="contactoTipo">Tipo</label>
@@ -752,12 +756,12 @@
             <label for="contactoNota">Nota / Dirección (opcional)</label>
             <input type="text" id="contactoNota" placeholder="Ej. Barrio Centro, entrega martes y viernes" />
 
-            <button type="submit" class="btn btn-primary">Guardar en directorio</button>
+            <div class="grid-2">
+              <button type="button" class="btn btn-secondary" id="btnCancelarFormContacto">Cancelar</button>
+              <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
           </form>
-        </div>
 
-        <div class="card">
-          <h2>Directorio completo</h2>
           <div class="grid-2">
             <div>
               <label for="filtroTipoContacto">Mostrar</label>
@@ -1170,7 +1174,8 @@
     let db = null;
     let tipoPagoActual = "contado";
     let abonoPendienteConfirmacion = null;
-    let detalleActual = null; // { tipo: 'cliente' | 'proveedor', id: string, soloPendiente: boolean }
+    let detalleActual = null;
+    let gestionTabActiva = null;
     let appConfig = {
       id: CONFIG_ID,
       nombreTienda: "Tienda La Nueva",
@@ -2092,8 +2097,18 @@
       await refrescarSelectoresContactos();
     }
 
+    function resetearGestionAlCerrar() {
+      gestionTabActiva = null;
+      document.querySelectorAll(".pill-tab-btn").forEach((b) => b.classList.remove("active"));
+      for (const tab of ["contactos", "estadisticas", "reportes", "config"]) {
+        document.getElementById(`gtab-${tab}`).classList.add("hidden");
+      }
+      document.getElementById("formContacto").classList.add("hidden");
+    }
+
     function cambiarVista(viewName) {
       cerrarPaneles();
+      resetearGestionAlCerrar();
       document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
       document.getElementById(`view-${viewName}`).classList.add("active");
       document.querySelectorAll(".nav-btn").forEach((b) => {
@@ -2103,6 +2118,11 @@
     }
 
     function cambiarGestionTab(gtabName) {
+      if (gestionTabActiva === gtabName) {
+        resetearGestionAlCerrar();
+        return;
+      }
+      gestionTabActiva = gtabName;
       document.querySelectorAll(".pill-tab-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.gtab === gtabName);
       });
@@ -2179,6 +2199,19 @@
       btn.addEventListener("click", () => cambiarGestionTab(btn.dataset.gtab));
     });
 
+    document.getElementById("btnToggleFormContacto").addEventListener("click", () => {
+      const form = document.getElementById("formContacto");
+      const willOpen = form.classList.contains("hidden");
+      form.classList.toggle("hidden", !willOpen);
+      if (willOpen) {
+        setTimeout(() => document.getElementById("contactoNombre").focus(), 50);
+      }
+    });
+
+    document.getElementById("btnCancelarFormContacto").addEventListener("click", () => {
+      document.getElementById("formContacto").classList.add("hidden");
+    });
+
     document.getElementById("btnContado").addEventListener("click", () => setTipoPago("contado"));
     document.getElementById("btnFiado").addEventListener("click", () => setTipoPago("fiado"));
 
@@ -2222,6 +2255,7 @@
       document.getElementById("contactoNombre").value = "";
       document.getElementById("contactoTelefono").value = "";
       document.getElementById("contactoNota").value = "";
+      document.getElementById("formContacto").classList.add("hidden");
       showToast(tipo === "proveedor" ? "Proveedor guardado" : "Cliente guardado");
       await renderTodo();
     });
