@@ -875,8 +875,8 @@
               <option value="todos">Todos</option>
               <option value="contado">Ventas contado</option>
               <option value="fiado">Ventas fiadas</option>
-              <option value="abono">Abonos</option>
-              <option value="gasto">Gastos operativos</option>
+              <option value="abono">Abonos clientes</option>
+              <option value="gasto">Gastos y pagos a gastos</option>
               <option value="consumo">Consumo interno</option>
             </select>
           </div>
@@ -910,7 +910,7 @@
             <div class="value" id="balAbonos">$0</div>
           </div>
           <div class="stat">
-            <div class="label">Gastos pagados</div>
+            <div class="label">Gastos y pagos realizados</div>
             <div class="value amount-neg" id="balEgresos">$0</div>
           </div>
           <div class="stat">
@@ -1135,7 +1135,7 @@
               <div class="value" id="repAbonos">$0</div>
             </div>
             <div class="stat">
-              <div class="label">Gastos + Consumo</div>
+              <div class="label">Pagos gastos + Consumo</div>
               <div class="value amount-neg" id="repEgresos">$0</div>
             </div>
           </div>
@@ -1226,7 +1226,7 @@
       <button type="button" class="btn btn-primary hidden" id="btnDetalleAbonarFactura" style="margin-bottom: 10px;">Abonar a esta factura</button>
       <button type="button" class="btn btn-primary hidden" id="btnDetalleAbonarProveedor" style="margin-bottom: 10px;">Registrar pago / abono pendiente</button>
 
-      <div class="grid-2">
+      <div class="grid-2" id="accionesDetalleItem">
         <button type="button" class="btn btn-secondary" id="btnDetalleEditarItem">Editar</button>
         <button type="button" class="btn btn-danger" id="btnDetalleBorrarItem">Borrar</button>
       </div>
@@ -1590,8 +1590,8 @@
 
   <script>
     const DB_NAME = "TiendaLaNuevaDB";
-    const DB_VERSION = 6;
-    const STORES = ["clientes", "proveedores", "ventas", "abonos", "egresos", "config"];
+    const DB_VERSION = 7;
+    const STORES = ["clientes", "proveedores", "ventas", "abonos", "egresos", "pagos_egresos", "config"];
     const CONFIG_ID = "app_config";
 
     const CATEGORIAS_VENTA = [
@@ -1672,22 +1672,30 @@
       return (Number(venta.valor || 0) * pct) / 100;
     }
 
-    function getInfoPagoGasto(egreso) {
+    function getInfoPagoGasto(egreso, pagosEgresos = []) {
       const valor = Number(egreso.valor || 0);
       const estado = egreso.estadoPago || (Number(egreso.abonoInicial || 0) > 0 ? "pendiente" : "pagado");
       if (estado !== "pendiente") {
         return {
           estadoPago: "pagado",
-          pagadoHoy: valor,
+          pagadoInicial: valor,
+          pagosPosteriores: 0,
+          pagadoTotal: valor,
           saldoPendiente: 0
         };
       }
       const pagadoInicial = Math.max(0, Math.min(valor, Number(egreso.abonoInicial || 0)));
-      const pagosPosteriores = Math.max(0, Number(egreso.pagosPosteriores || 0));
+      const pagosLista = pagosEgresos
+        .filter((p) => p.egresoId === egreso.id)
+        .reduce((acc, p) => acc + Number(p.valor || 0), 0);
+      const pagosLegacy = Math.max(0, Number(egreso.pagosPosteriores || 0));
+      const pagosPosteriores = Math.max(pagosLista, pagosLegacy);
       const pagadoTotal = Math.min(valor, pagadoInicial + pagosPosteriores);
       return {
-        estadoPago: "pendiente",
-        pagadoHoy: pagadoTotal,
+        estadoPago: pagadoTotal >= valor ? "pagado" : "pendiente",
+        pagadoInicial,
+        pagosPosteriores,
+        pagadoTotal,
         saldoPendiente: Math.max(0, valor - pagadoTotal)
       };
     }
@@ -1791,7 +1799,7 @@
 
     function clearDataStores() {
       return new Promise((resolve, reject) => {
-        const dataStores = ["clientes", "proveedores", "ventas", "abonos", "egresos"];
+        const dataStores = ["clientes", "proveedores", "ventas", "abonos", "egresos", "pagos_egresos"];
         const tx = db.transaction(dataStores, "readwrite");
         for (const storeName of dataStores) {
           tx.objectStore(storeName).clear();
@@ -2134,7 +2142,83 @@
       });
     }
 
-    function construirMovimientos(ventas, abonos, egresos, mapaClientes, mapaProveedores) {
+    function construirMovimientos(ventas, abonos, egresos, pagosEgresos, mapaClientes, mapaProveedores) {
+      const mapaEgresos = Object.fromEntries(egresos.map((e) => [e.id, e]));
+
+      const pagosComoMovs = pagosEgresos.map((p) => {
+        const egresoOrig = mapaEgresos[p.egresoId];
+        const catId = egresoOrig?.categoriaId || p.categoriaId || "operacion_varios";
+        const esConsumo = catId === "consumo_interno";
+        const provId = egresoOrig?.proveedorId || p.proveedorId || null;
+        const provNom = provId ? mapaProveedores[provId] || "Proveedor" : null;
+        const conceptoBase = egresoOrig?.concepto || p.concepto || "Gasto pendiente";
+        const catNombre = getNombreCategoriaGasto(catId);
+        const detalleCat = `${catNombre}${provNom ? ` · Prov: ${provNom}` : ""} · Pago a: ${conceptoBase}`;
+
+        return {
+          ...p,
+          store: "pagos_egresos",
+          categoriaId: catId,
+          categoriaNombre: detalleCat,
+          observacion: "",
+          proveedorNombre: provNom,
+          salidaCaja: Number(p.valor || 0),
+          saldoPendiente: 0,
+          kind: esConsumo ? "consumo" : "gasto",
+          accentClass: esConsumo ? "accent-consumo" : "accent-gasto",
+          title: `Pago gasto · ${conceptoBase}`,
+          badge: "PAGO GASTO",
+          badgeClass: esConsumo ? "badge-consumo" : "badge-egreso",
+          amountClass: esConsumo ? "amount-purple" : "amount-neg",
+          sign: "-"
+        };
+      });
+
+      const egresosComoMovs = egresos.map((e) => {
+        const catId = e.categoriaId || "operacion_varios";
+        const esConsumo = catId === "consumo_interno";
+        const catNombre = getNombreCategoriaGasto(catId);
+        const provNom = e.proveedorId ? mapaProveedores[e.proveedorId] || "Proveedor" : null;
+        const pagoInfo = getInfoPagoGasto(e, pagosEgresos);
+        const estadoTag = pagoInfo.saldoPendiente > 0
+          ? ` · Debe ${money(pagoInfo.saldoPendiente)}`
+          : "";
+
+        return {
+          ...e,
+          store: "egresos",
+          categoriaId: catId,
+          categoriaNombre: `${provNom ? `${catNombre} · Prov: ${provNom}` : catNombre}${estadoTag}`,
+          observacion: e.observacion || "",
+          proveedorNombre: provNom,
+          salidaCaja: Number(pagoInfo.pagadoInicial || 0),
+          saldoPendiente: Number(pagoInfo.saldoPendiente || 0),
+          kind: esConsumo ? "consumo" : "gasto",
+          accentClass: pagoInfo.saldoPendiente > 0
+            ? "accent-fiado"
+            : esConsumo
+            ? "accent-consumo"
+            : "accent-gasto",
+          title: e.concepto || (esConsumo ? "Consumo interno" : "Gasto"),
+          badge: pagoInfo.saldoPendiente > 0
+            ? "POR PAGAR"
+            : esConsumo
+            ? "CONSUMO"
+            : "GASTO",
+          badgeClass: pagoInfo.saldoPendiente > 0
+            ? "badge-fiado"
+            : esConsumo
+            ? "badge-consumo"
+            : "badge-egreso",
+          amountClass: pagoInfo.saldoPendiente > 0
+            ? "amount-warn"
+            : esConsumo
+            ? "amount-purple"
+            : "amount-neg",
+          sign: "-"
+        };
+      });
+
       return [
         ...ventas.map((v) => {
           const catId = v.categoriaId || "venta_general";
@@ -2177,49 +2261,8 @@
             sign: "+"
           };
         }),
-        ...egresos.map((e) => {
-          const catId = e.categoriaId || "operacion_varios";
-          const esConsumo = catId === "consumo_interno";
-          const catNombre = getNombreCategoriaGasto(catId);
-          const provNom = e.proveedorId ? mapaProveedores[e.proveedorId] || "Proveedor" : null;
-          const pagoInfo = getInfoPagoGasto(e);
-          const estadoTag = pagoInfo.saldoPendiente > 0
-            ? ` · Debe ${money(pagoInfo.saldoPendiente)}`
-            : "";
-          return {
-            ...e,
-            store: "egresos",
-            categoriaId: catId,
-            categoriaNombre: `${provNom ? `${catNombre} · Prov: ${provNom}` : catNombre}${estadoTag}`,
-            observacion: e.observacion || "",
-            proveedorNombre: provNom,
-            pagadoHoy: pagoInfo.pagadoHoy,
-            saldoPendiente: pagoInfo.saldoPendiente,
-            kind: esConsumo ? "consumo" : "gasto",
-            accentClass: pagoInfo.saldoPendiente > 0
-              ? "accent-fiado"
-              : esConsumo
-              ? "accent-consumo"
-              : "accent-gasto",
-            title: e.concepto || (esConsumo ? "Consumo interno" : "Gasto"),
-            badge: pagoInfo.saldoPendiente > 0
-              ? "POR PAGAR"
-              : esConsumo
-              ? "CONSUMO"
-              : "GASTO",
-            badgeClass: pagoInfo.saldoPendiente > 0
-              ? "badge-fiado"
-              : esConsumo
-              ? "badge-consumo"
-              : "badge-egreso",
-            amountClass: pagoInfo.saldoPendiente > 0
-              ? "amount-warn"
-              : esConsumo
-              ? "amount-purple"
-              : "amount-neg",
-            sign: "-"
-          };
-        })
+        ...egresosComoMovs,
+        ...pagosComoMovs
       ].sort((a, b) => b.createdAt - a.createdAt);
     }
 
@@ -2238,10 +2281,10 @@
       const egresosMovs = movimientos.filter((m) => m.kind === "gasto" || m.kind === "consumo");
       const egresosPagados = movimientos
         .filter((m) => m.kind === "gasto")
-        .reduce((acc, m) => acc + Number(m.pagadoHoy ?? m.valor ?? 0), 0);
+        .reduce((acc, m) => acc + Number(m.salidaCaja ?? m.valor ?? 0), 0);
       const consumoPagado = movimientos
         .filter((m) => m.kind === "consumo")
-        .reduce((acc, m) => acc + Number(m.pagadoHoy ?? m.valor ?? 0), 0);
+        .reduce((acc, m) => acc + Number(m.salidaCaja ?? m.valor ?? 0), 0);
       const saldoPorPagar = egresosMovs
         .reduce((acc, m) => acc + Number(m.saldoPendiente ?? 0), 0);
 
@@ -2417,23 +2460,30 @@
     }
 
     async function renderDetalleMovimiento(storeName, id) {
-      const [item, clientes, proveedores, ventas, abonos] = await Promise.all([
+      const [item, clientes, proveedores, ventas, abonos, egresos, pagosEgresos] = await Promise.all([
         getItem(storeName, id),
         getAllItems("clientes"),
         getAllItems("proveedores"),
         getAllItems("ventas"),
-        getAllItems("abonos")
+        getAllItems("abonos"),
+        getAllItems("egresos"),
+        getAllItems("pagos_egresos")
       ]);
       if (!item) return;
 
       const mapaClientes = Object.fromEntries(clientes.map((c) => [c.id, c.nombre]));
       const mapaProveedores = Object.fromEntries(proveedores.map((p) => [p.id, p.nombre]));
+      const mapaEgresos = Object.fromEntries(egresos.map((e) => [e.id, e]));
 
       const contEl = document.getElementById("contenidoDetalleItem");
       const btnAbonarFac = document.getElementById("btnDetalleAbonarFactura");
       const btnAbonarProv = document.getElementById("btnDetalleAbonarProveedor");
+      const btnEditar = document.getElementById("btnDetalleEditarItem");
+      const accionesWrap = document.getElementById("accionesDetalleItem");
       btnAbonarFac.classList.add("hidden");
       btnAbonarProv.classList.add("hidden");
+      btnEditar.classList.remove("hidden");
+      accionesWrap.classList.add("grid-2");
 
       if (storeName === "ventas") {
         const esFiado = item.tipoPago === "fiado";
@@ -2476,10 +2526,33 @@
           <div class="summary-row"><span>Aplicación</span><strong>${fac ? `Factura #${fac.numeroFactura}` : "Abono general"}</strong></div>
           <div class="summary-row"><span>Valor abonado</span><strong class="amount-pos">+${money(item.valor)}</strong></div>
         `;
+      } else if (storeName === "pagos_egresos") {
+        const egresoOrig = mapaEgresos[item.egresoId];
+        const provId = egresoOrig?.proveedorId || item.proveedorId || null;
+        const provNombre = provId ? mapaProveedores[provId] || "Proveedor" : "Sin proveedor";
+        const conceptoOrig = egresoOrig?.concepto || item.concepto || "Gasto pendiente";
+
+        btnEditar.classList.add("hidden");
+        accionesWrap.classList.remove("grid-2");
+
+        document.getElementById("titleDetalleItem").textContent = "Pago posterior a gasto";
+        document.getElementById("subtituloDetalleItem").textContent = formatFechaHora(item.createdAt);
+        contEl.innerHTML = `
+          <div class="summary-row"><span>Gasto / Compra</span><strong>${escapeHtml(conceptoOrig)}</strong></div>
+          <div class="summary-row"><span>Proveedor</span><strong>${escapeHtml(provNombre)}</strong></div>
+          <div class="summary-row"><span>Monto pagado</span><strong class="amount-neg">-${money(item.valor)}</strong></div>
+        `;
       } else {
         const esConsumo = item.categoriaId === "consumo_interno";
-        const pagoInfo = getInfoPagoGasto(item);
+        const pagoInfo = getInfoPagoGasto(item, pagosEgresos);
         const provNombre = item.proveedorId ? mapaProveedores[item.proveedorId] || "Proveedor" : "Sin proveedor";
+        const pagosItem = pagosEgresos
+          .filter((p) => p.egresoId === item.id)
+          .sort((a, b) => b.createdAt - a.createdAt);
+
+        const historialPagosHtml = pagosItem.length
+          ? `<div class="summary-row"><span>Pagos posteriores</span><strong>${pagosItem.map((p) => `${money(p.valor)} (${formatFechaHora(p.createdAt)})`).join("<br/>")}</strong></div>`
+          : "";
 
         document.getElementById("titleDetalleItem").textContent = esConsumo ? "Detalle de consumo interno" : "Detalle de gasto";
         document.getElementById("subtituloDetalleItem").textContent = formatFechaHora(item.createdAt);
@@ -2489,14 +2562,15 @@
           ${item.proveedorId ? `<div class="summary-row"><span>Proveedor</span><strong>${escapeHtml(provNombre)}</strong></div>` : ""}
           <div class="summary-row"><span>Estado de pago</span><strong>${pagoInfo.saldoPendiente > 0 ? "Quedé debiendo" : "Pagado"}</strong></div>
           <div class="summary-row"><span>Valor total</span><strong class="${esConsumo ? "amount-purple" : "amount-neg"}">-${money(item.valor)}</strong></div>
-          <div class="summary-row"><span>Pagado / abonado</span><strong class="amount-pos">${money(pagoInfo.pagadoHoy)}</strong></div>
+          <div class="summary-row"><span>Total pagado / abonado</span><strong class="amount-pos">${money(pagoInfo.pagadoTotal)}</strong></div>
+          ${historialPagosHtml}
           ${pagoInfo.saldoPendiente > 0 ? `<div class="summary-row"><span>Saldo pendiente por pagar</span><strong class="amount-warn">${money(pagoInfo.saldoPendiente)}</strong></div>` : ""}
           <div class="summary-row"><span>Observación / detalle</span><strong>${item.observacion ? escapeHtml(item.observacion) : "Sin observación"}</strong></div>
         `;
 
         if (pagoInfo.saldoPendiente > 0) {
           btnAbonarProv.classList.remove("hidden");
-          btnAbonarProv.onclick = () => abrirModalAbonoProveedor(item, provNombre);
+          btnAbonarProv.onclick = () => abrirModalAbonoProveedor(item, provNombre, pagosEgresos);
         }
       }
 
@@ -2504,8 +2578,8 @@
       document.getElementById("btnDetalleBorrarItem").onclick = () => eliminarMovimiento(storeName, id);
     }
 
-    function abrirModalAbonoProveedor(egresoItem, provNombre) {
-      const pagoInfo = getInfoPagoGasto(egresoItem);
+    function abrirModalAbonoProveedor(egresoItem, provNombre, pagosEgresos = []) {
+      const pagoInfo = getInfoPagoGasto(egresoItem, pagosEgresos);
       if (pagoInfo.saldoPendiente <= 0) return;
 
       egresoAbonoProveedorActual = egresoItem;
@@ -2520,12 +2594,13 @@
     }
 
     async function renderDetalleContacto(tipo, id, soloPendiente = false) {
-      const [clientes, proveedores, ventas, abonos, egresos] = await Promise.all([
+      const [clientes, proveedores, ventas, abonos, egresos, pagosEgresos] = await Promise.all([
         getAllItems("clientes"),
         getAllItems("proveedores"),
         getAllItems("ventas"),
         getAllItems("abonos"),
-        getAllItems("egresos")
+        getAllItems("egresos"),
+        getAllItems("pagos_egresos")
       ]);
 
       const formEdit = document.getElementById("formEditarContactoDetalle");
@@ -2668,7 +2743,7 @@
           .filter((e) => e.proveedorId === id)
           .sort((a, b) => b.createdAt - a.createdAt);
         const totalProv = gastosProv.reduce((acc, e) => acc + Number(e.valor || 0), 0);
-        const saldoProv = gastosProv.reduce((acc, e) => acc + getInfoPagoGasto(e).saldoPendiente, 0);
+        const saldoProv = gastosProv.reduce((acc, e) => acc + getInfoPagoGasto(e, pagosEgresos).saldoPendiente, 0);
         const pagadoProv = Math.max(0, totalProv - saldoProv);
 
         document.getElementById("detSaldoProveedor").textContent = money(saldoProv);
@@ -2681,10 +2756,10 @@
         } else {
           gastosProvEl.innerHTML = gastosProv
             .map((g) => {
-              const info = getInfoPagoGasto(g);
+              const info = getInfoPagoGasto(g, pagosEgresos);
               const resta = info.saldoPendiente;
               const metaExtra = info.estadoPago === "pendiente"
-                ? ` · Pagado: ${money(info.pagadoHoy)} · Resta: ${money(resta)}`
+                ? ` · Pagado: ${money(info.pagadoTotal)} · Resta: ${money(resta)}`
                 : " · Pagado";
               return `
             <div class="list-item clickable ${resta > 0 ? "accent-fiado" : "accent-gasto"}" onclick="abrirDetalleMovimiento('egresos', '${g.id}')">
@@ -2709,12 +2784,13 @@
     }
 
     async function renderTodo() {
-      const [clientes, proveedores, ventas, abonos, egresos] = await Promise.all([
+      const [clientes, proveedores, ventas, abonos, egresos, pagosEgresos] = await Promise.all([
         getAllItems("clientes"),
         getAllItems("proveedores"),
         getAllItems("ventas"),
         getAllItems("abonos"),
-        getAllItems("egresos")
+        getAllItems("egresos"),
+        getAllItems("pagos_egresos")
       ]);
 
       const mapaClientes = Object.fromEntries(clientes.map((c) => [c.id, c.nombre]));
@@ -2724,7 +2800,7 @@
 
       const pendientesPorPagar = egresos
         .map((e) => {
-          const info = getInfoPagoGasto(e);
+          const info = getInfoPagoGasto(e, pagosEgresos);
           return {
             ...e,
             ...info,
@@ -2736,13 +2812,13 @@
 
       const totalPorPagar = pendientesPorPagar.reduce((acc, e) => acc + e.saldoPendiente, 0);
 
-      const pendientesSync = [...clientes, ...proveedores, ...ventas, ...abonos, ...egresos].filter(
+      const pendientesSync = [...clientes, ...proveedores, ...ventas, ...abonos, ...egresos, ...pagosEgresos].filter(
         (x) => x.sincronizado === false
       ).length;
       document.getElementById("pendingSyncBadge").textContent =
         pendientesSync > 0 ? `Local · ${pendientesSync} sin nube` : "Local al día";
 
-      const todosMovs = construirMovimientos(ventas, abonos, egresos, mapaClientes, mapaProveedores);
+      const todosMovs = construirMovimientos(ventas, abonos, egresos, pagosEgresos, mapaClientes, mapaProveedores);
 
       const rangoHoy = getRangeByPeriod("hoy");
       const movsHoy = todosMovs.filter((m) => m.createdAt >= rangoHoy.desde && m.createdAt <= rangoHoy.hasta);
@@ -2849,11 +2925,10 @@
               const sub = [
                 getNombreCategoriaGasto(e.categoriaId),
                 e.proveedorNombre ? `Prov: ${e.proveedorNombre}` : null,
-                e.pagadoHoy > 0 ? `Abonado: ${money(e.pagadoHoy)}` : "Sin abono"
+                e.pagadoTotal > 0 ? `Abonado: ${money(e.pagadoTotal)}` : "Sin abono"
               ]
                 .filter(Boolean)
                 .join(" · ");
-              const provEsc = escapeHtml(e.proveedorNombre || e.concepto || "Gasto");
               return `
           <div class="list-item clickable accent-fiado" onclick="abrirDetalleMovimiento('egresos', '${e.id}')">
             <div>
@@ -2862,7 +2937,7 @@
             </div>
             <div class="debt-right">
               <span class="amount-warn">${money(e.saldoPendiente)}</span>
-              <button type="button" class="btn btn-secondary btn-action" onclick='event.stopPropagation(); abrirModalAbonoProveedor(${JSON.stringify(e.id)}, ${JSON.stringify(e.proveedorNombre || e.concepto || "Gasto")})'>Abonar</button>
+              <button type="button" class="btn btn-secondary btn-action" onclick='event.stopPropagation(); abrirModalAbonoProveedorPorId(${JSON.stringify(e.id)}, ${JSON.stringify(e.proveedorNombre || e.concepto || "Gasto")})'>Abonar</button>
               <span class="chevron">›</span>
             </div>
           </div>
@@ -2886,7 +2961,7 @@
         ...proveedores.map((p) => {
           const gastosP = egresos.filter((e) => e.proveedorId === p.id);
           const totalProv = gastosP.reduce((acc, e) => acc + Number(e.valor || 0), 0);
-          const deudaProv = gastosP.reduce((acc, e) => acc + getInfoPagoGasto(e).saldoPendiente, 0);
+          const deudaProv = gastosP.reduce((acc, e) => acc + getInfoPagoGasto(e, pagosEgresos).saldoPendiente, 0);
           return {
             id: p.id,
             tipo: "proveedor",
@@ -2976,24 +3051,16 @@
     }
 
     window.abrirModalAbonoProveedorPorId = async function (egresoId, provNombreFallback = "") {
-      const [egresoItem, proveedores] = await Promise.all([
+      const [egresoItem, proveedores, pagosEgresos] = await Promise.all([
         getItem("egresos", egresoId),
-        getAllItems("proveedores")
+        getAllItems("proveedores"),
+        getAllItems("pagos_egresos")
       ]);
       if (!egresoItem) return;
       const provNombre = egresoItem.proveedorId
         ? proveedores.find((p) => p.id === egresoItem.proveedorId)?.nombre || provNombreFallback
         : provNombreFallback;
-      abrirModalAbonoProveedor(egresoItem, provNombre);
-    };
-
-    const _origAbrirModalAbonoProveedor = abrirModalAbonoProveedor;
-    abrirModalAbonoProveedor = function (egresoItemOrId, provNombre = "") {
-      if (typeof egresoItemOrId === "string") {
-        window.abrirModalAbonoProveedorPorId(egresoItemOrId, provNombre);
-        return;
-      }
-      _origAbrirModalAbonoProveedor(egresoItemOrId, provNombre);
+      abrirModalAbonoProveedor(egresoItem, provNombre, pagosEgresos);
     };
 
     function resetearGestionAlCerrar() {
@@ -3160,13 +3227,14 @@
       const accionesWrap = document.getElementById("accionesNuevoGasto");
 
       if (itemEditar) {
+        const pagosEgresos = await getAllItems("pagos_egresos");
         editandoMovimiento = { store: "egresos", id: itemEditar.id };
         document.getElementById("titlePanelGasto").textContent = "Editar gasto / consumo";
         document.getElementById("btnSubmitGasto").textContent = "Actualizar gasto";
         btnOtro.classList.add("hidden");
         accionesWrap.classList.remove("grid-2");
 
-        const pagoInfo = getInfoPagoGasto(itemEditar);
+        const pagoInfo = getInfoPagoGasto(itemEditar, pagosEgresos);
         document.getElementById("egresoCategoria").value = itemEditar.categoriaId || "operacion_varios";
         document.getElementById("egresoProveedor").value = itemEditar.proveedorId || "";
         document.getElementById("egresoConcepto").value = itemEditar.concepto || "";
@@ -3230,6 +3298,12 @@
     window.eliminarMovimiento = async function (storeName, id) {
       if (!confirm("¿Eliminar este movimiento? Los saldos y totales se recalcularán automáticamente.")) {
         return;
+      }
+      if (storeName === "egresos") {
+        const pagos = await getAllItems("pagos_egresos");
+        for (const p of pagos.filter((x) => x.egresoId === id)) {
+          await deleteItem("pagos_egresos", p.id);
+        }
       }
       await deleteItem(storeName, id);
       cerrarPaneles();
@@ -3633,7 +3707,8 @@
       e.preventDefault();
       if (!egresoAbonoProveedorActual) return;
       const extra = Number(document.getElementById("inputAbonoProveedorMonto").value);
-      const info = getInfoPagoGasto(egresoAbonoProveedorActual);
+      const pagosPreviosLista = await getAllItems("pagos_egresos");
+      const info = getInfoPagoGasto(egresoAbonoProveedorActual, pagosPreviosLista);
       const restante = info.saldoPendiente;
 
       if (!extra || extra <= 0 || extra > restante) {
@@ -3641,14 +3716,23 @@
         return;
       }
 
-      const pagosPrevios = Number(egresoAbonoProveedorActual.pagosPosteriores || 0);
-      const nuevoTotalPagado = info.pagadoHoy + extra;
-      const quedaSaldo = nuevoTotalPagado < Number(egresoAbonoProveedorActual.valor || 0);
+      const nuevoPago = {
+        ...createRecordBase(),
+        egresoId: egresoAbonoProveedorActual.id,
+        proveedorId: egresoAbonoProveedorActual.proveedorId || null,
+        categoriaId: egresoAbonoProveedorActual.categoriaId || "operacion_varios",
+        concepto: egresoAbonoProveedorActual.concepto || "Gasto pendiente",
+        valor: extra
+      };
+      await putItem("pagos_egresos", nuevoPago);
+
+      const totalPagadoActualizado = info.pagadoTotal + extra;
+      const quedaSaldo = totalPagadoActualizado < Number(egresoAbonoProveedorActual.valor || 0);
 
       await putItem("egresos", {
         ...egresoAbonoProveedorActual,
         estadoPago: quedaSaldo ? "pendiente" : "pagado",
-        pagosPosteriores: pagosPrevios + extra,
+        pagosPosteriores: info.pagosPosteriores + extra,
         updatedAt: Date.now(),
         sincronizado: false
       });
@@ -3702,6 +3786,14 @@
 
       if (editandoMovimiento && editandoMovimiento.store === "egresos") {
         const previo = await getItem("egresos", editandoMovimiento.id);
+        const pagosPreviosLista = await getAllItems("pagos_egresos");
+        const sumaPagosPost = pagosPreviosLista
+          .filter((p) => p.egresoId === editandoMovimiento.id)
+          .reduce((acc, p) => acc + Number(p.valor || 0), 0);
+        const totalCubierto = abonoGuardado + sumaPagosPost;
+        const estadoEditado =
+          estadoPagoGastoActual === "pendiente" && totalCubierto < valor ? "pendiente" : "pagado";
+
         await putItem("egresos", {
           ...previo,
           categoriaId,
@@ -3709,9 +3801,9 @@
           concepto,
           valor,
           observacion,
-          estadoPago: estadoFinal,
+          estadoPago: estadoEditado,
           abonoInicial: abonoGuardado,
-          pagosPosteriores: 0,
+          pagosPosteriores: sumaPagosPost,
           updatedAt: Date.now(),
           sincronizado: false
         });
@@ -3818,18 +3910,19 @@
     document.getElementById("buscarMovsBalance").addEventListener("input", renderTodo);
 
     document.getElementById("btnExportar").addEventListener("click", async () => {
-      const [clientes, proveedores, ventas, abonos, egresos] = await Promise.all([
+      const [clientes, proveedores, ventas, abonos, egresos, pagosEgresos] = await Promise.all([
         getAllItems("clientes"),
         getAllItems("proveedores"),
         getAllItems("ventas"),
         getAllItems("abonos"),
-        getAllItems("egresos")
+        getAllItems("egresos"),
+        getAllItems("pagos_egresos")
       ]);
       const payload = {
         app: "TiendaLaNueva",
         exportedAt: new Date().toISOString(),
         config: appConfig,
-        data: { clientes, proveedores, ventas, abonos, egresos }
+        data: { clientes, proveedores, ventas, abonos, egresos, pagos_egresos: pagosEgresos }
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -3852,7 +3945,7 @@
         const text = await file.text();
         const parsed = JSON.parse(text);
         const src = parsed.data || parsed;
-        for (const storeName of ["clientes", "proveedores", "ventas", "abonos", "egresos"]) {
+        for (const storeName of ["clientes", "proveedores", "ventas", "abonos", "egresos", "pagos_egresos"]) {
           const items = Array.isArray(src[storeName]) ? src[storeName] : [];
           for (const item of items) {
             if (item && item.id) {
