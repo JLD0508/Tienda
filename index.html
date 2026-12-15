@@ -295,10 +295,11 @@
       min-width: 84px;
       min-height: 38px;
       padding: 6px 12px;
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       border-radius: 9px;
       background: var(--bg);
-      color: var(--muted);
+      color: var(--text);
+      font-weight: 700;
     }
 
     .row-flex {
@@ -311,21 +312,6 @@
       margin-bottom: 0;
       flex: 1;
       min-width: 0;
-    }
-
-    .panel-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 14px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .panel-header h2 {
-      margin: 0;
-      font-size: 1.08rem;
     }
 
     .list-item {
@@ -363,6 +349,16 @@
       font-size: 0.78rem;
       color: var(--muted);
       margin-top: 2px;
+    }
+
+    .obs-text {
+      font-size: 0.82rem;
+      color: var(--text);
+      background: var(--bg);
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 7px;
+      margin-top: 5px;
     }
 
     .badge {
@@ -476,20 +472,54 @@
       border-radius: 999px;
     }
 
-    .modal-backdrop {
+    /* PANTALLAS COMPLETAS */
+    .full-screen-panel {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: var(--bg);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .full-screen-topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .full-screen-topbar h2 {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+
+    .full-screen-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      max-width: 640px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .modal-backdrop.center {
       position: fixed;
       inset: 0;
       background: rgba(22, 24, 29, 0.55);
       display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      padding: 12px;
-      z-index: 60;
-    }
-
-    .modal-backdrop.center {
       align-items: center;
-      z-index: 65;
+      justify-content: center;
+      padding: 14px;
+      z-index: 70;
     }
 
     .modal-card {
@@ -498,7 +528,7 @@
       max-height: 90vh;
       overflow-y: auto;
       background: var(--card);
-      border-radius: 18px;
+      border-radius: 16px;
       padding: 18px;
       border: 1px solid var(--border);
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
@@ -510,20 +540,25 @@
     }
 
     .summary-box {
-      background: var(--bg);
-      border-radius: 12px;
-      padding: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
       margin-bottom: 14px;
     }
 
     .summary-row {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      padding: 7px 0;
+      align-items: flex-start;
+      padding: 9px 0;
       border-bottom: 1px solid var(--border);
-      font-size: 0.94rem;
-      gap: 10px;
+      font-size: 0.95rem;
+      gap: 12px;
+    }
+
+    .summary-row strong {
+      text-align: right;
     }
 
     .summary-row:last-child {
@@ -983,17 +1018,17 @@
     </section>
   </main>
 
-  <!-- PANEL DETALLE DE MOVIMIENTO O FACTURA -->
-  <div id="panelDetalleItem" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="titleDetalleItem">
-    <div class="modal-card">
-      <div class="panel-header">
-        <div>
-          <h2 id="titleDetalleItem">Detalle</h2>
-          <div class="meta" id="subtituloDetalleItem"></div>
-        </div>
-        <button type="button" class="btn btn-close-panel" onclick="cerrarPaneles()">Volver</button>
+  <!-- PANTALLA COMPLETA: DETALLE DE MOVIMIENTO O FACTURA -->
+  <div id="panelDetalleItem" class="full-screen-panel hidden" role="dialog" aria-modal="true" aria-labelledby="titleDetalleItem">
+    <div class="full-screen-topbar">
+      <div>
+        <h2 id="titleDetalleItem">Detalle</h2>
+        <div class="meta" id="subtituloDetalleItem"></div>
       </div>
+      <button type="button" class="btn btn-close-panel" onclick="cerrarPaneles()">Volver</button>
+    </div>
 
+    <div class="full-screen-body">
       <div id="contenidoDetalleItem" class="summary-box"></div>
 
       <button type="button" class="btn btn-primary hidden" id="btnDetalleAbonarFactura" style="margin-bottom: 10px;">Abonar a esta factura</button>
@@ -1005,17 +1040,17 @@
     </div>
   </div>
 
-  <!-- PANEL DETALLE CLIENTE / PROVEEDOR -->
-  <div id="panelDetalleCliente" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="titleDetalleCliente">
-    <div class="modal-card">
-      <div class="panel-header">
-        <div>
-          <h2 id="titleDetalleCliente">Detalle</h2>
-          <div class="meta" id="subtituloDetalleContacto"></div>
-        </div>
-        <button type="button" class="btn btn-close-panel" onclick="cerrarPaneles()">Volver</button>
+  <!-- PANTALLA COMPLETA: DETALLE CLIENTE / PROVEEDOR -->
+  <div id="panelDetalleCliente" class="full-screen-panel hidden" role="dialog" aria-modal="true" aria-labelledby="titleDetalleCliente">
+    <div class="full-screen-topbar">
+      <div>
+        <h2 id="titleDetalleCliente">Detalle</h2>
+        <div class="meta" id="subtituloDetalleContacto"></div>
       </div>
+      <button type="button" class="btn btn-close-panel" onclick="cerrarPaneles()">Volver</button>
+    </div>
 
+    <div class="full-screen-body">
       <div id="infoContactoExtra" class="summary-box hidden"></div>
 
       <!-- CONTENIDO PARA CLIENTE -->
@@ -1037,11 +1072,13 @@
 
         <button type="button" class="btn btn-primary" id="btnAbonarDesdeDetalle" style="margin-bottom: 14px;">Abonar al saldo general</button>
 
-        <h3 id="tituloListaFacturasDetalle">Facturas pendientes</h3>
-        <div class="meta" style="margin-top: -6px; margin-bottom: 8px;">Toca una factura para ver su detalle o abonar a ella.</div>
-        <div id="listaFacturasCliente" style="margin-bottom: 14px;"></div>
+        <div class="card">
+          <h3 id="tituloListaFacturasDetalle">Facturas pendientes</h3>
+          <div class="meta" style="margin-top: -6px; margin-bottom: 8px;">Toca una factura para ver su detalle o abonar a ella.</div>
+          <div id="listaFacturasCliente"></div>
+        </div>
 
-        <div id="seccionAbonosDetalle">
+        <div id="seccionAbonosDetalle" class="card">
           <h3>Historial de abonos</h3>
           <div class="meta" style="margin-top: -6px; margin-bottom: 8px;">Toca un abono para ver su detalle, editar o borrar.</div>
           <div id="listaAbonosCliente"></div>
@@ -1055,126 +1092,143 @@
           <div class="value amount-neg" id="detTotalProveedor">$0</div>
         </div>
 
-        <h3>Compras y gastos registrados con este proveedor</h3>
-        <div class="meta" style="margin-top: -6px; margin-bottom: 8px;">Toca un registro para ver su detalle, editar o borrar.</div>
-        <div id="listaGastosProveedor"></div>
+        <div class="card">
+          <h3>Compras y gastos registrados con este proveedor</h3>
+          <div class="meta" style="margin-top: -6px; margin-bottom: 8px;">Toca un registro para ver su detalle, editar o borrar.</div>
+          <div id="listaGastosProveedor"></div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- PANEL INDEPENDIENTE: NUEVA / EDITAR VENTA -->
-  <div id="panelVenta" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="titlePanelVenta">
-    <div class="modal-card">
-      <div class="panel-header">
-        <h2 id="titlePanelVenta">Nueva venta</h2>
-        <button type="button" class="btn btn-close-panel" onclick="cerrarPaneles()">Volver</button>
-      </div>
-      <form id="formVenta">
-        <label for="ventaCategoria">Categoría de la venta</label>
-        <select id="ventaCategoria" required></select>
+  <!-- PANTALLA COMPLETA: NUEVA / EDITAR VENTA -->
+  <div id="panelVenta" class="full-screen-panel hidden" role="dialog" aria-modal="true" aria-labelledby="titlePanelVenta">
+    <div class="full-screen-topbar">
+      <h2 id="titlePanelVenta">Nueva venta</h2>
+      <button type="button" class="btn btn-close-panel" onclick="cerrarPaneles()">Volver</button>
+    </div>
 
-        <label for="ventaValor">Valor de la venta</label>
-        <input type="number" id="ventaValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 15000" required />
+    <div class="full-screen-body">
+      <div class="card">
+        <form id="formVenta">
+          <label for="ventaCategoria">Categoría de la venta</label>
+          <select id="ventaCategoria" required></select>
 
-        <label>Tipo de pago</label>
-        <div class="pay-toggle">
-          <button type="button" class="pay-option active-contado" id="btnContado">Contado</button>
-          <button type="button" class="pay-option" id="btnFiado">Fiado</button>
-        </div>
+          <label for="ventaValor">Valor de la venta</label>
+          <input type="number" id="ventaValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 15000" required />
 
-        <div id="bloqueClienteVenta" class="hidden">
-          <label for="buscarClienteVenta">Buscar cliente</label>
-          <input type="text" id="buscarClienteVenta" placeholder="Escribe nombre para filtrar..." />
+          <label for="ventaObservacion">Observación / detalle (opcional)</label>
+          <input type="text" id="ventaObservacion" placeholder="Ej. Panes y gaseosa, envío a domicilio, promo..." />
 
-          <label for="ventaCliente">Cliente (obligatorio para fiado)</label>
-          <div class="row-flex" style="margin-bottom: 12px;">
-            <select id="ventaCliente">
-              <option value="">Selecciona un cliente...</option>
-            </select>
-            <button type="button" class="btn btn-secondary btn-action" id="btnNuevoClienteRapido">+ Nuevo</button>
+          <label>Tipo de pago</label>
+          <div class="pay-toggle">
+            <button type="button" class="pay-option active-contado" id="btnContado">Contado</button>
+            <button type="button" class="pay-option" id="btnFiado">Fiado</button>
           </div>
 
-          <div id="cajaNuevoCliente" class="hidden" style="background: var(--bg); padding: 12px; border-radius: 11px; margin-bottom: 12px;">
-            <label for="nuevoClienteNombre">Nombre del cliente</label>
-            <div class="row-flex">
-              <input type="text" id="nuevoClienteNombre" placeholder="Ej. Doña Marta" />
-              <button type="button" class="btn btn-primary btn-action" id="btnGuardarClienteRapido">Guardar</button>
+          <div id="bloqueClienteVenta" class="hidden">
+            <label for="buscarClienteVenta">Buscar cliente</label>
+            <input type="text" id="buscarClienteVenta" placeholder="Escribe nombre para filtrar..." />
+
+            <label for="ventaCliente">Cliente (obligatorio para fiado)</label>
+            <div class="row-flex" style="margin-bottom: 12px;">
+              <select id="ventaCliente">
+                <option value="">Selecciona un cliente...</option>
+              </select>
+              <button type="button" class="btn btn-secondary btn-action" id="btnNuevoClienteRapido">+ Nuevo</button>
+            </div>
+
+            <div id="cajaNuevoCliente" class="hidden" style="background: var(--bg); padding: 12px; border-radius: 11px; margin-bottom: 12px;">
+              <label for="nuevoClienteNombre">Nombre del cliente</label>
+              <div class="row-flex">
+                <input type="text" id="nuevoClienteNombre" placeholder="Ej. Doña Marta" />
+                <button type="button" class="btn btn-primary btn-action" id="btnGuardarClienteRapido">Guardar</button>
+              </div>
+            </div>
+
+            <div id="bloqueAbonoInicialVenta">
+              <label for="ventaAbonoInicial">Abono inmediato del cliente (opcional)</label>
+              <input type="number" id="ventaAbonoInicial" inputmode="numeric" min="0" step="any" placeholder="Ej. 5000 (si abona de una vez)" />
             </div>
           </div>
 
-          <div id="bloqueAbonoInicialVenta">
-            <label for="ventaAbonoInicial">Abono inmediato del cliente (opcional)</label>
-            <input type="number" id="ventaAbonoInicial" inputmode="numeric" min="0" step="any" placeholder="Ej. 5000 (si abona de una vez)" />
+          <button type="submit" class="btn btn-sale" id="btnSubmitVenta">Guardar venta</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANTALLA COMPLETA: NUEVO / EDITAR GASTO -->
+  <div id="panelGasto" class="full-screen-panel hidden" role="dialog" aria-modal="true" aria-labelledby="titlePanelGasto">
+    <div class="full-screen-topbar">
+      <h2 id="titlePanelGasto">Nuevo gasto</h2>
+      <button type="button" class="btn btn-close-panel" onclick="cerrarPaneles()">Volver</button>
+    </div>
+
+    <div class="full-screen-body">
+      <div class="card">
+        <form id="formEgreso">
+          <label for="egresoCategoria">Tipo / Categoría del gasto</label>
+          <select id="egresoCategoria" required></select>
+
+          <div id="bloqueProveedorGasto">
+            <label for="egresoProveedor">Proveedor (opcional)</label>
+            <select id="egresoProveedor">
+              <option value="">Sin proveedor específico</option>
+            </select>
           </div>
-        </div>
 
-        <button type="submit" class="btn btn-sale" id="btnSubmitVenta">Guardar venta</button>
-      </form>
+          <label for="egresoConcepto">Concepto / motivo</label>
+          <input type="text" id="egresoConcepto" placeholder="Ej. Compra de hielo, aseo, pedido gaseosas" required />
+
+          <label for="egresoValor">Valor total del gasto / compra</label>
+          <input type="number" id="egresoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 50000" required />
+
+          <label for="egresoObservacion">Observación / detalle (opcional)</label>
+          <input type="text" id="egresoObservacion" placeholder="Ej. Factura #104, entrega en mostrador, detalle..." />
+
+          <div id="bloqueAbonoProveedorGasto" class="hidden">
+            <label for="egresoAbonoProveedor">Abono / pago inmediato al proveedor (opcional)</label>
+            <input type="number" id="egresoAbonoProveedor" inputmode="numeric" min="0" step="any" placeholder="Ej. 20000 (si pagas una parte hoy)" />
+          </div>
+
+          <button type="submit" class="btn btn-expense" id="btnSubmitGasto">Guardar gasto</button>
+        </form>
+      </div>
     </div>
   </div>
 
-  <!-- PANEL INDEPENDIENTE: NUEVO / EDITAR GASTO -->
-  <div id="panelGasto" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="titlePanelGasto">
-    <div class="modal-card">
-      <div class="panel-header">
-        <h2 id="titlePanelGasto">Nuevo gasto</h2>
-        <button type="button" class="btn btn-close-panel" onclick="cerrarPaneles()">Volver</button>
-      </div>
-      <form id="formEgreso">
-        <label for="egresoCategoria">Tipo / Categoría del gasto</label>
-        <select id="egresoCategoria" required></select>
+  <!-- PANTALLA COMPLETA: ABONO A DEUDA (GENERAL O POR FACTURA) -->
+  <div id="panelAbono" class="full-screen-panel hidden" role="dialog" aria-modal="true" aria-labelledby="titlePanelAbono">
+    <div class="full-screen-topbar">
+      <h2 id="titlePanelAbono">Registrar abono</h2>
+      <button type="button" class="btn btn-close-panel" onclick="cerrarPaneles()">Volver</button>
+    </div>
 
-        <div id="bloqueProveedorGasto">
-          <label for="egresoProveedor">Proveedor (opcional)</label>
-          <select id="egresoProveedor">
-            <option value="">Sin proveedor específico</option>
+    <div class="full-screen-body">
+      <div class="card">
+        <form id="formAbono">
+          <label for="abonoCliente">Cliente con saldo pendiente</label>
+          <select id="abonoCliente" required>
+            <option value="">Selecciona un cliente...</option>
           </select>
-        </div>
 
-        <label for="egresoConcepto">Concepto / motivo</label>
-        <input type="text" id="egresoConcepto" placeholder="Ej. Compra de hielo, aseo, pedido gaseosas" required />
+          <label for="abonoFacturaTarget">Aplicar abono a</label>
+          <select id="abonoFacturaTarget">
+            <option value="">Abono general (facturas más antiguas primero)</option>
+          </select>
 
-        <label for="egresoValor">Valor total del gasto / compra</label>
-        <input type="number" id="egresoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 50000" required />
+          <div class="row-flex" style="justify-content: space-between; margin-bottom: 12px;">
+            <div class="meta" id="abonoSaldoInfo" style="margin: 0;"></div>
+            <button type="button" class="btn btn-secondary btn-action hidden" id="btnAbonarTodoSaldo">Todo el saldo</button>
+          </div>
 
-        <div id="bloqueAbonoProveedorGasto" class="hidden">
-          <label for="egresoAbonoProveedor">Abono / pago inmediato al proveedor (opcional)</label>
-          <input type="number" id="egresoAbonoProveedor" inputmode="numeric" min="0" step="any" placeholder="Ej. 20000 (si pagas una parte hoy)" />
-        </div>
+          <label for="abonoValor">Valor del abono</label>
+          <input type="number" id="abonoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 5000" required />
 
-        <button type="submit" class="btn btn-expense" id="btnSubmitGasto">Guardar gasto</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- PANEL INDEPENDIENTE: ABONO A DEUDA (GENERAL O POR FACTURA) -->
-  <div id="panelAbono" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="titlePanelAbono">
-    <div class="modal-card">
-      <div class="panel-header">
-        <h2 id="titlePanelAbono">Registrar abono</h2>
-        <button type="button" class="btn btn-close-panel" onclick="cerrarPaneles()">Volver</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitAbono">Revisar y confirmar abono</button>
+        </form>
       </div>
-      <form id="formAbono">
-        <label for="abonoCliente">Cliente con saldo pendiente</label>
-        <select id="abonoCliente" required>
-          <option value="">Selecciona un cliente...</option>
-        </select>
-
-        <label for="abonoFacturaTarget">Aplicar abono a</label>
-        <select id="abonoFacturaTarget">
-          <option value="">Abono general (facturas más antiguas primero)</option>
-        </select>
-
-        <div class="row-flex" style="justify-content: space-between; margin-bottom: 12px;">
-          <div class="meta" id="abonoSaldoInfo" style="margin: 0;"></div>
-          <button type="button" class="btn btn-secondary btn-action hidden" id="btnAbonarTodoSaldo">Todo el saldo</button>
-        </div>
-
-        <label for="abonoValor">Valor del abono</label>
-        <input type="number" id="abonoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 5000" required />
-
-        <button type="submit" class="btn btn-primary" id="btnSubmitAbono">Revisar y confirmar abono</button>
-      </form>
     </div>
   </div>
 
@@ -1279,6 +1333,14 @@
         maximumFractionDigits: 0
       }).format(Number(num || 0));
     };
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
     function getNombreCategoriaVenta(catId) {
       const found = CATEGORIAS_VENTA.find((c) => c.id === catId);
@@ -1720,6 +1782,7 @@
             store: "ventas",
             categoriaId: catId,
             categoriaNombre: catNombre,
+            observacion: v.observacion || "",
             clienteNombre: v.tipoPago === "fiado" ? clienteNom : null,
             kind: v.tipoPago === "fiado" ? "fiado" : "contado",
             title:
@@ -1739,6 +1802,7 @@
             store: "abonos",
             categoriaId: "abono_cartera",
             categoriaNombre: a.facturaId ? "Abono a factura específica" : "Abono general de cartera",
+            observacion: "",
             clienteNombre: clienteNom,
             kind: "abono",
             title: `Abono · ${clienteNom}`,
@@ -1759,6 +1823,7 @@
             store: "egresos",
             categoriaId: catId,
             categoriaNombre: provNom ? `${catNombre} · Prov: ${provNom}` : catNombre,
+            observacion: e.observacion || "",
             proveedorNombre: provNom,
             abonoInicial,
             kind: esConsumo ? "consumo" : "gasto",
@@ -1815,8 +1880,9 @@
           (m) => `
         <div class="list-item clickable" onclick="abrirDetalleMovimiento('${m.store}', '${m.id}')">
           <div>
-            <div><strong>${m.title}</strong><span class="badge ${m.badgeClass}">${m.badge}</span></div>
-            <div class="meta">${m.categoriaNombre} · ${usarSoloHora ? formatHora(m.createdAt) : formatFechaHora(m.createdAt)}</div>
+            <div><strong>${escapeHtml(m.title)}</strong><span class="badge ${m.badgeClass}">${m.badge}</span></div>
+            <div class="meta">${escapeHtml(m.categoriaNombre)} · ${usarSoloHora ? formatHora(m.createdAt) : formatFechaHora(m.createdAt)}</div>
+            ${m.observacion ? `<div class="obs-text">${escapeHtml(m.observacion)}</div>` : ""}
           </div>
           <div class="${m.amountClass}">${m.sign}${money(m.valor)}</div>
         </div>
@@ -1946,7 +2012,7 @@
           .map(
             (c, idx) => `
           <div class="list-item">
-            <div><strong>#${idx + 1} ${c.nombre}</strong></div>
+            <div><strong>#${idx + 1} ${escapeHtml(c.nombre)}</strong></div>
             <div class="amount-warn">${money(c.saldo)}</div>
           </div>
         `
@@ -1995,11 +2061,12 @@
         }
 
         contEl.innerHTML = `
-          <div class="summary-row"><span>Categoría</span><strong>${getNombreCategoriaVenta(item.categoriaId)}</strong></div>
+          <div class="summary-row"><span>Categoría</span><strong>${escapeHtml(getNombreCategoriaVenta(item.categoriaId))}</strong></div>
           <div class="summary-row"><span>Tipo de pago</span><strong>${esFiado ? "Fiado" : "Contado"}</strong></div>
-          ${esFiado ? `<div class="summary-row"><span>Cliente</span><strong>${mapaClientes[item.clienteId] || "Cliente"}</strong></div>` : ""}
+          ${esFiado ? `<div class="summary-row"><span>Cliente</span><strong>${escapeHtml(mapaClientes[item.clienteId] || "Cliente")}</strong></div>` : ""}
           <div class="summary-row"><span>Valor total</span><strong class="${esFiado ? "amount-warn" : "amount-pos"}">${money(item.valor)}</strong></div>
           ${extraFacturaHtml}
+          <div class="summary-row"><span>Observación / detalle</span><strong>${item.observacion ? escapeHtml(item.observacion) : "Sin observación"}</strong></div>
         `;
       } else if (storeName === "abonos") {
         const estado = item.clienteId ? calcularEstadoFacturasCliente(item.clienteId, ventas, abonos) : null;
@@ -2008,7 +2075,7 @@
         document.getElementById("titleDetalleItem").textContent = "Detalle de abono";
         document.getElementById("subtituloDetalleItem").textContent = formatFechaHora(item.createdAt);
         contEl.innerHTML = `
-          <div class="summary-row"><span>Cliente</span><strong>${mapaClientes[item.clienteId] || "Cliente"}</strong></div>
+          <div class="summary-row"><span>Cliente</span><strong>${escapeHtml(mapaClientes[item.clienteId] || "Cliente")}</strong></div>
           <div class="summary-row"><span>Aplicación</span><strong>${fac ? `Factura #${fac.numeroFactura}` : "Abono general"}</strong></div>
           <div class="summary-row"><span>Valor abonado</span><strong class="amount-pos">+${money(item.valor)}</strong></div>
         `;
@@ -2020,14 +2087,15 @@
         document.getElementById("titleDetalleItem").textContent = esConsumo ? "Detalle de consumo interno" : "Detalle de gasto";
         document.getElementById("subtituloDetalleItem").textContent = formatFechaHora(item.createdAt);
         contEl.innerHTML = `
-          <div class="summary-row"><span>Concepto</span><strong>${item.concepto || "—"}</strong></div>
-          <div class="summary-row"><span>Categoría</span><strong>${getNombreCategoriaGasto(item.categoriaId)}</strong></div>
-          ${item.proveedorId ? `<div class="summary-row"><span>Proveedor</span><strong>${mapaProveedores[item.proveedorId] || "Proveedor"}</strong></div>` : ""}
+          <div class="summary-row"><span>Concepto</span><strong>${escapeHtml(item.concepto || "—")}</strong></div>
+          <div class="summary-row"><span>Categoría</span><strong>${escapeHtml(getNombreCategoriaGasto(item.categoriaId))}</strong></div>
+          ${item.proveedorId ? `<div class="summary-row"><span>Proveedor</span><strong>${escapeHtml(mapaProveedores[item.proveedorId] || "Proveedor")}</strong></div>` : ""}
           <div class="summary-row"><span>Valor total</span><strong class="${esConsumo ? "amount-purple" : "amount-neg"}">-${money(item.valor)}</strong></div>
           ${item.proveedorId && abonoProv > 0 ? `
             <div class="summary-row"><span>Abono / pago inmediato</span><strong class="amount-pos">${money(abonoProv)}</strong></div>
             <div class="summary-row"><span>Saldo pendiente con proveedor</span><strong class="${restanteProv > 0 ? "amount-warn" : "amount-pos"}">${restanteProv > 0 ? money(restanteProv) : "Pagado"}</strong></div>
           ` : ""}
+          <div class="summary-row"><span>Observación / detalle</span><strong>${item.observacion ? escapeHtml(item.observacion) : "Sin observación"}</strong></div>
         `;
       }
 
@@ -2063,8 +2131,8 @@
         if (cliente.telefono || cliente.nota) {
           extraBox.classList.remove("hidden");
           extraBox.innerHTML = `
-            ${cliente.telefono ? `<div class="summary-row"><span>Teléfono</span><strong>${cliente.telefono}</strong></div>` : ""}
-            ${cliente.nota ? `<div class="summary-row"><span>Nota</span><strong>${cliente.nota}</strong></div>` : ""}
+            ${cliente.telefono ? `<div class="summary-row"><span>Teléfono</span><strong>${escapeHtml(cliente.telefono)}</strong></div>` : ""}
+            ${cliente.nota ? `<div class="summary-row"><span>Nota</span><strong>${escapeHtml(cliente.nota)}</strong></div>` : ""}
           `;
         } else {
           extraBox.classList.add("hidden");
@@ -2098,13 +2166,14 @@
             <div class="list-item clickable" onclick="abrirDetalleMovimiento('ventas', '${f.id}')">
               <div>
                 <div>
-                  <strong>Factura #${f.numeroFactura} · ${getNombreCategoriaVenta(f.categoriaId)}</strong>
+                  <strong>Factura #${f.numeroFactura} · ${escapeHtml(getNombreCategoriaVenta(f.categoriaId))}</strong>
                   <span class="badge ${f.pagada ? "badge-contado" : "badge-fiado"}">${f.pagada ? "PAGADA" : "PENDIENTE"}</span>
                 </div>
                 <div class="meta">
                   ${formatFechaHora(f.createdAt)} · Total: ${money(f.valor)}
                   ${f.abonadoFactura > 0 && !f.pagada ? ` · Abonado: ${money(f.abonadoFactura)}` : ""}
                 </div>
+                ${f.observacion ? `<div class="obs-text">${escapeHtml(f.observacion)}</div>` : ""}
               </div>
               <div class="${f.pagada ? "amount-pos" : "amount-warn"}">
                 ${f.pagada ? "Saldada" : money(f.pendienteFactura)}
@@ -2153,8 +2222,8 @@
         if (proveedor.telefono || proveedor.nota) {
           extraBox.classList.remove("hidden");
           extraBox.innerHTML = `
-            ${proveedor.telefono ? `<div class="summary-row"><span>Teléfono</span><strong>${proveedor.telefono}</strong></div>` : ""}
-            ${proveedor.nota ? `<div class="summary-row"><span>Nota</span><strong>${proveedor.nota}</strong></div>` : ""}
+            ${proveedor.telefono ? `<div class="summary-row"><span>Teléfono</span><strong>${escapeHtml(proveedor.telefono)}</strong></div>` : ""}
+            ${proveedor.nota ? `<div class="summary-row"><span>Nota</span><strong>${escapeHtml(proveedor.nota)}</strong></div>` : ""}
           `;
         } else {
           extraBox.classList.add("hidden");
@@ -2179,8 +2248,9 @@
               return `
             <div class="list-item clickable" onclick="abrirDetalleMovimiento('egresos', '${g.id}')">
               <div>
-                <div><strong>${g.concepto || "Compra a proveedor"}</strong><span class="badge badge-egreso">GASTO</span></div>
-                <div class="meta">${getNombreCategoriaGasto(g.categoriaId)} · ${formatFechaHora(g.createdAt)}${metaExtra}</div>
+                <div><strong>${escapeHtml(g.concepto || "Compra a proveedor")}</strong><span class="badge badge-egreso">GASTO</span></div>
+                <div class="meta">${escapeHtml(getNombreCategoriaGasto(g.categoriaId))} · ${formatFechaHora(g.createdAt)}${metaExtra}</div>
+                ${g.observacion ? `<div class="obs-text">${escapeHtml(g.observacion)}</div>` : ""}
               </div>
               <div class="amount-neg">-${money(g.valor)}</div>
             </div>
@@ -2278,7 +2348,7 @@
               return `
           <div class="list-item clickable" onclick="abrirDetalleContacto('cliente', '${c.id}', true)">
             <div>
-              <div><strong>${c.nombre}</strong></div>
+              <div><strong>${escapeHtml(c.nombre)}</strong></div>
               <div class="meta">${cantPendientes} factura${cantPendientes === 1 ? "" : "s"} pendiente${cantPendientes === 1 ? "" : "s"} · Ver detalle</div>
             </div>
             <div class="debt-right">
@@ -2331,8 +2401,8 @@
                 return `
             <div class="list-item clickable" onclick="abrirDetalleContacto('cliente', '${item.id}', false)">
               <div>
-                <div><strong>${item.nombre}</strong><span class="badge badge-abono">CLIENTE</span></div>
-                <div class="meta">${item.telefono ? `${item.telefono} · ` : ""}Histórico fiado: ${money(item.totalFiado)}</div>
+                <div><strong>${escapeHtml(item.nombre)}</strong><span class="badge badge-abono">CLIENTE</span></div>
+                <div class="meta">${item.telefono ? `${escapeHtml(item.telefono)} · ` : ""}Histórico fiado: ${money(item.totalFiado)}</div>
               </div>
               <div class="${item.saldo > 0 ? "amount-warn" : "amount-pos"}">
                 ${item.saldo > 0 ? `Debe ${money(item.saldo)}` : "Al día"}
@@ -2343,8 +2413,8 @@
               return `
             <div class="list-item clickable" onclick="abrirDetalleContacto('proveedor', '${item.id}', false)">
               <div>
-                <div><strong>${item.nombre}</strong><span class="badge badge-egreso">PROVEEDOR</span></div>
-                <div class="meta">${item.telefono || item.nota || "Ver compras y datos"}</div>
+                <div><strong>${escapeHtml(item.nombre)}</strong><span class="badge badge-egreso">PROVEEDOR</span></div>
+                <div class="meta">${escapeHtml(item.telefono || item.nota || "Ver compras y datos")}</div>
               </div>
               <div class="amount-neg">${money(item.totalProv)}</div>
             </div>
@@ -2455,6 +2525,7 @@
         document.getElementById("btnSubmitVenta").textContent = "Actualizar venta";
         document.getElementById("ventaCategoria").value = itemEditar.categoriaId || "venta_general";
         document.getElementById("ventaValor").value = itemEditar.valor;
+        document.getElementById("ventaObservacion").value = itemEditar.observacion || "";
         setTipoPago(itemEditar.tipoPago || "contado");
         document.getElementById("ventaCliente").value = itemEditar.clienteId || "";
         document.getElementById("bloqueAbonoInicialVenta").classList.add("hidden");
@@ -2465,6 +2536,7 @@
         document.getElementById("ventaCategoria").value =
           appConfig.ultimaCategoriaVenta || "venta_general";
         document.getElementById("ventaValor").value = "";
+        document.getElementById("ventaObservacion").value = "";
         document.getElementById("ventaCliente").value = "";
         document.getElementById("ventaAbonoInicial").value = "";
         document.getElementById("bloqueAbonoInicialVenta").classList.remove("hidden");
@@ -2501,6 +2573,7 @@
         document.getElementById("egresoProveedor").value = itemEditar.proveedorId || "";
         document.getElementById("egresoConcepto").value = itemEditar.concepto || "";
         document.getElementById("egresoValor").value = itemEditar.valor;
+        document.getElementById("egresoObservacion").value = itemEditar.observacion || "";
       } else {
         editandoMovimiento = null;
         document.getElementById("titlePanelGasto").textContent = "Nuevo gasto";
@@ -2509,6 +2582,7 @@
         document.getElementById("egresoProveedor").value = "";
         document.getElementById("egresoConcepto").value = "";
         document.getElementById("egresoValor").value = "";
+        document.getElementById("egresoObservacion").value = "";
         document.getElementById("egresoAbonoProveedor").value = "";
       }
 
@@ -2574,12 +2648,6 @@
       btnContado.classList.toggle("active-contado", tipo === "contado");
       btnFiado.classList.toggle("active-fiado", tipo === "fiado");
       bloqueCliente.classList.toggle("hidden", tipo !== "fiado");
-    }
-
-    for (const overlayId of ["panelDetalleItem", "panelDetalleCliente", "panelVenta", "panelGasto", "panelAbono"]) {
-      document.getElementById(overlayId).addEventListener("click", (e) => {
-        if (e.target.id === overlayId) cerrarPaneles();
-      });
     }
 
     document.querySelectorAll(".nav-btn").forEach((btn) => {
@@ -2663,6 +2731,7 @@
       e.preventDefault();
       const categoriaId = document.getElementById("ventaCategoria").value || "venta_general";
       const valor = Number(document.getElementById("ventaValor").value);
+      const observacion = document.getElementById("ventaObservacion").value.trim();
       if (!valor || valor <= 0) {
         showToast("Ingresa un valor válido");
         return;
@@ -2693,6 +2762,7 @@
           ...previo,
           categoriaId,
           valor,
+          observacion,
           tipoPago: tipoPagoActual,
           clienteId,
           updatedAt: Date.now(),
@@ -2708,6 +2778,7 @@
         ...createRecordBase(),
         categoriaId,
         valor,
+        observacion,
         tipoPago: tipoPagoActual,
         clienteId
       };
@@ -2726,6 +2797,7 @@
       await putItem("config", appConfig);
 
       document.getElementById("ventaValor").value = "";
+      document.getElementById("ventaObservacion").value = "";
       document.getElementById("ventaCliente").value = "";
       document.getElementById("ventaAbonoInicial").value = "";
       cerrarPaneles();
@@ -2856,6 +2928,7 @@
           : document.getElementById("egresoProveedor").value || null;
       const concepto = document.getElementById("egresoConcepto").value.trim();
       const valor = Number(document.getElementById("egresoValor").value);
+      const observacion = document.getElementById("egresoObservacion").value.trim();
       const abonoInicial =
         !editandoMovimiento && proveedorId
           ? Number(document.getElementById("egresoAbonoProveedor").value || 0)
@@ -2882,6 +2955,7 @@
           proveedorId,
           concepto,
           valor,
+          observacion,
           updatedAt: Date.now(),
           sincronizado: false
         });
@@ -2897,11 +2971,13 @@
         proveedorId,
         concepto,
         valor,
+        observacion,
         abonoInicial
       });
 
       document.getElementById("egresoConcepto").value = "";
       document.getElementById("egresoValor").value = "";
+      document.getElementById("egresoObservacion").value = "";
       document.getElementById("egresoProveedor").value = "";
       document.getElementById("egresoAbonoProveedor").value = "";
       cerrarPaneles();
