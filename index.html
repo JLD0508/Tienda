@@ -118,7 +118,57 @@
       font-size: 1.03rem;
     }
 
-    /* Pestañas estilo Por cobrar / Por pagar */
+    .balance-toolbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 6px;
+    }
+
+    .btn-filter-toggle {
+      width: auto;
+      min-height: 46px;
+      padding: 0 14px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .btn-filter-toggle.has-filters {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .filter-drawer {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      animation: fadeSlideIn 0.14s ease-out;
+    }
+
+    .filter-badge {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
     .debt-subtabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -968,11 +1018,11 @@
       </div>
 
       <div class="card">
-        <h2>Balance financiero</h2>
-        <div class="grid-2">
-          <div>
-            <label for="filtroBalance">Periodo</label>
-            <select id="filtroBalance">
+        <h2>Balance</h2>
+        <div class="balance-toolbar">
+          <div style="flex: 1; min-width: 0;">
+            <label for="filtroBalance">Fecha</label>
+            <select id="filtroBalance" style="margin-bottom: 12px;">
               <option value="hoy">Hoy</option>
               <option value="ayer">Ayer</option>
               <option value="semana">Últimos 7 días</option>
@@ -981,21 +1031,11 @@
               <option value="rango">Rango de fechas</option>
             </select>
           </div>
-          <div>
-            <label for="filtroTipoBalance">Tipo de movimiento</label>
-            <select id="filtroTipoBalance">
-              <option value="todos">Todos</option>
-              <option value="contado">Ventas contado</option>
-              <option value="fiado">Ventas fiadas</option>
-              <option value="abono">Abonos clientes</option>
-              <option value="gasto">Gastos y pagos a gastos</option>
-              <option value="consumo">Consumo interno</option>
-            </select>
-          </div>
+          <button type="button" class="btn-filter-toggle" id="btnToggleFiltrosBalance">
+            <span>Filtros</span>
+            <span class="filter-badge hidden" id="badgeFiltrosActivos">0</span>
+          </button>
         </div>
-
-        <label for="filtroCategoriaBalance">Categoría</label>
-        <select id="filtroCategoriaBalance"></select>
 
         <div id="rangoFechasBalance" class="grid-2 hidden">
           <div>
@@ -1008,45 +1048,31 @@
           </div>
         </div>
 
-        <div class="grid-2" style="margin-bottom: 10px;">
-          <div class="stat">
-            <div class="label">Ventas contado</div>
-            <div class="value amount-pos" id="balContado">$0</div>
-          </div>
-          <div class="stat">
-            <div class="label">Ventas fiadas</div>
-            <div class="value amount-warn" id="balFiado">$0</div>
-          </div>
-          <div class="stat">
-            <div class="label">Abonos recibidos</div>
-            <div class="value" id="balAbonos">$0</div>
-          </div>
-          <div class="stat">
-            <div class="label">Gastos y pagos realizados</div>
-            <div class="value amount-neg" id="balEgresos">$0</div>
-          </div>
-          <div class="stat">
-            <div class="label">Consumo interno</div>
-            <div class="value amount-purple" id="balConsumo">$0</div>
-          </div>
-          <div class="stat">
-            <div class="label">Saldo pendiente por pagar</div>
-            <div class="value amount-warn" id="balPorPagar">$0</div>
-          </div>
-          <div class="stat">
-            <div class="label">Ganancia estimada (Ventas)</div>
-            <div class="value amount-pos" id="balGanancia">$0</div>
-          </div>
-          <div class="stat">
-            <div class="label">Caja neta (Contado + Abonos − Pagos)</div>
-            <div class="value" id="balNeto">$0</div>
-          </div>
+        <div id="panelFiltrosBalance" class="filter-drawer hidden">
+          <label for="filtroTipoBalance">Tipo de movimiento</label>
+          <select id="filtroTipoBalance">
+            <option value="todos">Todos los tipos</option>
+            <option value="contado">Ventas contado</option>
+            <option value="fiado">Ventas fiadas</option>
+            <option value="abono">Abonos clientes</option>
+            <option value="gasto">Gastos y pagos a gastos</option>
+            <option value="consumo">Consumo interno</option>
+          </select>
+
+          <label for="filtroCategoriaBalance">Categoría</label>
+          <select id="filtroCategoriaBalance" style="margin-bottom: 10px;"></select>
+
+          <button type="button" class="btn btn-secondary btn-action" id="btnLimpiarFiltrosBalance" style="width: 100%;">
+            Limpiar filtros extra
+          </button>
         </div>
+
+        <div class="grid-2" id="tarjetasResumenBalance"></div>
       </div>
 
       <div class="card">
-        <h3>Movimientos del filtro</h3>
-        <input type="text" id="buscarMovsBalance" placeholder="Buscar en resultados por nombre, concepto u observación..." />
+        <h3>Movimientos</h3>
+        <input type="text" id="buscarMovsBalance" placeholder="Buscar por nombre, concepto u observación..." />
         <div id="listaBalanceMovs"></div>
       </div>
     </section>
@@ -1557,7 +1583,7 @@
             <label for="egresoProveedor" id="labelEgresoProveedor">Proveedor (opcional)</label>
             <div class="row-flex" style="margin-bottom: 12px;">
               <select id="egresoProveedor">
-                <option value="">Sin proveedor específico</option>
+                <option value="">Selecciona un proveedor...</option>
               </select>
               <button type="button" class="btn btn-secondary btn-action" id="btnNuevoProveedorRapido">+ Nuevo</button>
             </div>
@@ -1842,6 +1868,97 @@
         pagadoTotal,
         saldoPendiente: Math.max(0, valor - pagadoTotal)
       };
+    }
+
+    function actualizarIndicadorFiltrosBalance() {
+      const tipo = document.getElementById("filtroTipoBalance").value;
+      const cat = document.getElementById("filtroCategoriaBalance").value;
+      let count = 0;
+      if (tipo !== "todos") count++;
+      if (cat !== "todas") count++;
+
+      const btn = document.getElementById("btnToggleFiltrosBalance");
+      const badge = document.getElementById("badgeFiltrosActivos");
+      btn.classList.toggle("has-filters", count > 0);
+      badge.textContent = String(count);
+      badge.classList.toggle("hidden", count === 0);
+    }
+
+    function renderTarjetasBalanceSegunFiltro(resBal, tipo, cat) {
+      const container = document.getElementById("tarjetasResumenBalance");
+      const esCatVenta = CATEGORIAS_VENTA.some((c) => c.id === cat);
+      const esCatGasto = CATEGORIAS_GASTO.some((c) => c.id === cat);
+
+      const tarjetaContado = `
+        <div class="stat">
+          <div class="label">Ventas contado</div>
+          <div class="value amount-pos">${money(resBal.contado)}</div>
+        </div>`;
+      const tarjetaFiado = `
+        <div class="stat">
+          <div class="label">Ventas fiadas</div>
+          <div class="value amount-warn">${money(resBal.fiado)}</div>
+        </div>`;
+      const tarjetaAbonos = `
+        <div class="stat">
+          <div class="label">Abonos recibidos</div>
+          <div class="value">${money(resBal.abonos)}</div>
+        </div>`;
+      const tarjetaEgresos = `
+        <div class="stat">
+          <div class="label">Gastos pagados</div>
+          <div class="value amount-neg">${money(resBal.egresos)}</div>
+        </div>`;
+      const tarjetaConsumo = `
+        <div class="stat">
+          <div class="label">Consumo interno</div>
+          <div class="value amount-purple">${money(resBal.consumo)}</div>
+        </div>`;
+      const tarjetaPorPagar = `
+        <div class="stat">
+          <div class="label">Pendiente por pagar</div>
+          <div class="value amount-warn">${money(resBal.saldoPorPagar)}</div>
+        </div>`;
+      const tarjetaGanancia = `
+        <div class="stat">
+          <div class="label">Ganancia estimada</div>
+          <div class="value amount-pos">${money(resBal.gananciaEstimada)}</div>
+        </div>`;
+      const tarjetaNeto = `
+        <div class="stat">
+          <div class="label">Caja neta</div>
+          <div class="value">${money(resBal.neto)}</div>
+        </div>`;
+
+      let cards = [];
+      if (tipo === "contado") {
+        cards = [tarjetaContado, tarjetaGanancia];
+      } else if (tipo === "fiado") {
+        cards = [tarjetaFiado, tarjetaGanancia];
+      } else if (tipo === "abono") {
+        cards = [tarjetaAbonos, tarjetaNeto];
+      } else if (tipo === "gasto") {
+        cards = [tarjetaEgresos, tarjetaPorPagar];
+      } else if (tipo === "consumo") {
+        cards = [tarjetaConsumo, tarjetaNeto];
+      } else if (esCatVenta) {
+        cards = [tarjetaContado, tarjetaFiado, tarjetaGanancia, tarjetaNeto];
+      } else if (esCatGasto) {
+        cards = [tarjetaEgresos, tarjetaConsumo, tarjetaPorPagar, tarjetaNeto];
+      } else {
+        cards = [
+          tarjetaContado,
+          tarjetaFiado,
+          tarjetaAbonos,
+          tarjetaEgresos,
+          tarjetaConsumo,
+          tarjetaPorPagar,
+          tarjetaGanancia,
+          tarjetaNeto
+        ];
+      }
+
+      container.innerHTML = cards.join("");
     }
 
     window.cambiarSubtabDeudas = function (tab) {
@@ -3026,6 +3143,7 @@
       const hastaStr = document.getElementById("fechaHastaBalance").value;
 
       document.getElementById("rangoFechasBalance").classList.toggle("hidden", balPeriodo !== "rango");
+      actualizarIndicadorFiltrosBalance();
 
       const rangoBal = getRangeByPeriod(balPeriodo, desdeStr, hastaStr);
       const movsPeriodoBal = todosMovs.filter(
@@ -3037,14 +3155,7 @@
           : movsPeriodoBal.filter((m) => m.categoriaId === balCat);
 
       const resBal = resumirMovimientos(movsCatBal);
-      document.getElementById("balContado").textContent = money(resBal.contado);
-      document.getElementById("balFiado").textContent = money(resBal.fiado);
-      document.getElementById("balAbonos").textContent = money(resBal.abonos);
-      document.getElementById("balEgresos").textContent = money(resBal.egresos);
-      document.getElementById("balConsumo").textContent = money(resBal.consumo);
-      document.getElementById("balPorPagar").textContent = money(resBal.saldoPorPagar);
-      document.getElementById("balNeto").textContent = money(resBal.neto);
-      document.getElementById("balGanancia").textContent = money(resBal.gananciaEstimada);
+      renderTarjetasBalanceSegunFiltro(resBal, balTipo, balCat);
 
       const movsPorTipoBal =
         balTipo === "todos"
@@ -3525,6 +3636,16 @@
       btnFiado.classList.toggle("active-fiado", tipo === "fiado");
       bloqueCliente.classList.toggle("hidden", tipo !== "fiado");
     }
+
+    document.getElementById("btnToggleFiltrosBalance").addEventListener("click", () => {
+      document.getElementById("panelFiltrosBalance").classList.toggle("hidden");
+    });
+
+    document.getElementById("btnLimpiarFiltrosBalance").addEventListener("click", () => {
+      document.getElementById("filtroTipoBalance").value = "todos";
+      document.getElementById("filtroCategoriaBalance").value = "todas";
+      renderTodo();
+    });
 
     document.querySelectorAll(".quick-chips").forEach((group) => {
       const targetId = group.dataset.target;
