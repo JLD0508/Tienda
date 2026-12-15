@@ -98,6 +98,12 @@
       gap: 10px;
     }
 
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
     .stat {
       background: var(--card);
       border: 1px solid var(--border);
@@ -327,6 +333,17 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+    }
+
+    .list-item.clickable {
+      cursor: pointer;
+      border-radius: 10px;
+      padding: 12px 8px;
+      margin: 0 -8px;
+    }
+
+    .list-item.clickable:active {
+      background: var(--bg);
     }
 
     .list-item:last-child {
@@ -687,6 +704,7 @@
     <section id="view-deudas" class="view">
       <div class="card">
         <h2>Clientes por cobrar</h2>
+        <div class="meta" style="margin-top: -6px; margin-bottom: 10px;">Toca un cliente para ver sus facturas pendientes y abonos.</div>
         <div id="listaDeudas"></div>
       </div>
 
@@ -895,6 +913,39 @@
     </section>
   </main>
 
+  <!-- PANEL DETALLE CLIENTE (FACTURAS PENDIENTES Y ABONOS) -->
+  <div id="panelDetalleCliente" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="titleDetalleCliente">
+    <div class="modal-card">
+      <div class="panel-header">
+        <h2 id="titleDetalleCliente">Detalle de cliente</h2>
+        <button type="button" class="btn btn-close-panel" onclick="cerrarPaneles()">Volver</button>
+      </div>
+
+      <div class="grid-3" style="margin-bottom: 12px;">
+        <div class="stat">
+          <div class="label">Pendiente</div>
+          <div class="value amount-warn" id="detSaldoPendiente">$0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Total fiado</div>
+          <div class="value" id="detTotalFiado">$0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Total abonado</div>
+          <div class="value amount-pos" id="detTotalAbonado">$0</div>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary" id="btnAbonarDesdeDetalle" style="margin-bottom: 14px;">Registrar abono</button>
+
+      <h3>Facturas / ventas a crédito</h3>
+      <div id="listaFacturasCliente" style="margin-bottom: 14px;"></div>
+
+      <h3>Historial de abonos</h3>
+      <div id="listaAbonosCliente"></div>
+    </div>
+  </div>
+
   <!-- PANEL INDEPENDIENTE: NUEVA VENTA -->
   <div id="panelVenta" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="titlePanelVenta">
     <div class="modal-card">
@@ -1035,7 +1086,6 @@
     const STORES = ["clientes", "ventas", "abonos", "egresos", "config"];
     const CONFIG_ID = "app_config";
 
-    // Estructura escalable de categorías (fácil de ampliar a futuro)
     const CATEGORIAS_VENTA = [
       { id: "venta_general", nombre: "Venta general", defaultPct: 25 },
       { id: "gaseosas_alcohol", nombre: "Gaseosas grandes y bebidas alcohólicas", defaultPct: 22 },
@@ -1051,6 +1101,7 @@
     let db = null;
     let tipoPagoActual = "contado";
     let abonoPendienteConfirmacion = null;
+    let clienteDetalleActualId = null;
     let appConfig = {
       id: CONFIG_ID,
       nombreTienda: "Tienda La Nueva",
@@ -1496,7 +1547,6 @@
       document.getElementById("statsTotalGastos").textContent = money(totalGastos);
       document.getElementById("statsGananciaNeta").textContent = money(gananciaNeta);
 
-      // Desglose por las categorías de venta
       const desgloseEl = document.getElementById("desgloseCategoriasStats");
       desgloseEl.innerHTML = CATEGORIAS_VENTA.map((cat) => {
         const itemsCat = ventasPeriodo.filter(
@@ -1516,7 +1566,6 @@
         `;
       }).join("");
 
-      // Barra Contado vs Fiado
       const pctContado = totalVentas > 0 ? Math.round((totalContado / totalVentas) * 100) : 50;
       const pctFiado = totalVentas > 0 ? 100 - pctContado : 50;
       document.getElementById("barraContadoPct").style.width = `${pctContado}%`;
@@ -1524,7 +1573,6 @@
       document.getElementById("textoContadoPct").textContent = `Contado: ${pctContado}% (${money(totalContado)})`;
       document.getElementById("textoFiadoPct").textContent = `Fiado: ${pctFiado}% (${money(totalFiado)})`;
 
-      // Últimos 7 días (respetando categoría de venta si se eligió una)
       const hoyInicio = startOfToday();
       const dias = [];
       for (let i = 6; i >= 0; i--) {
@@ -1565,7 +1613,6 @@
         })
         .join("");
 
-      // Top deudores
       const topDeudores = clientesConSaldo.filter((c) => c.saldo > 0).slice(0, 5);
       const topEl = document.getElementById("topDeudores");
       if (!topDeudores.length) {
@@ -1577,6 +1624,99 @@
           <div class="list-item">
             <div><strong>#${idx + 1} ${c.nombre}</strong></div>
             <div class="amount-warn">${money(c.saldo)}</div>
+          </div>
+        `
+          )
+          .join("");
+      }
+    }
+
+    async function renderDetalleCliente(clienteId) {
+      const [clientes, ventas, abonos] = await Promise.all([
+        getAllItems("clientes"),
+        getAllItems("ventas"),
+        getAllItems("abonos")
+      ]);
+
+      const cliente = clientes.find((c) => c.id === clienteId);
+      if (!cliente) return;
+
+      const ventasFiadasCliente = ventas
+        .filter((v) => v.tipoPago === "fiado" && v.clienteId === clienteId)
+        .sort((a, b) => a.createdAt - b.createdAt);
+
+      const abonosCliente = abonos
+        .filter((a) => a.clienteId === clienteId)
+        .sort((a, b) => b.createdAt - a.createdAt);
+
+      const totalFiado = ventasFiadasCliente.reduce((acc, v) => acc + Number(v.valor || 0), 0);
+      const totalAbonado = abonosCliente.reduce((acc, a) => acc + Number(a.valor || 0), 0);
+      const saldoPendiente = Math.max(0, totalFiado - totalAbonado);
+
+      // Asignar abonos en orden cronológico a las facturas más antiguas primero
+      let abonoRestante = totalAbonado;
+      const facturasConEstado = ventasFiadasCliente.map((f, index) => {
+        const valorFactura = Number(f.valor || 0);
+        const aplicado = Math.min(valorFactura, Math.max(0, abonoRestante));
+        abonoRestante -= aplicado;
+        const pendienteFactura = Math.max(0, valorFactura - aplicado);
+        return {
+          ...f,
+          numeroFactura: index + 1,
+          pendienteFactura,
+          pagada: pendienteFactura === 0
+        };
+      }).sort((a, b) => b.createdAt - a.createdAt);
+
+      document.getElementById("titleDetalleCliente").textContent = cliente.nombre;
+      document.getElementById("detSaldoPendiente").textContent = money(saldoPendiente);
+      document.getElementById("detTotalFiado").textContent = money(totalFiado);
+      document.getElementById("detTotalAbonado").textContent = money(totalAbonado);
+
+      const btnAbonarDet = document.getElementById("btnAbonarDesdeDetalle");
+      btnAbonarDet.classList.toggle("hidden", saldoPendiente <= 0);
+      btnAbonarDet.onclick = () => abrirPanelAbono(clienteId);
+
+      const facturasEl = document.getElementById("listaFacturasCliente");
+      if (!facturasConEstado.length) {
+        facturasEl.innerHTML = `<div class="empty">Este cliente no tiene compras fiadas registradas.</div>`;
+      } else {
+        facturasEl.innerHTML = facturasConEstado
+          .map(
+            (f) => `
+          <div class="list-item">
+            <div>
+              <div>
+                <strong>Factura #${f.numeroFactura} · ${getNombreCategoriaVenta(f.categoriaId)}</strong>
+                <span class="badge ${f.pagada ? "badge-contado" : "badge-fiado"}">${f.pagada ? "PAGADA" : "PENDIENTE"}</span>
+              </div>
+              <div class="meta">
+                ${formatFechaHora(f.createdAt)} · Total: ${money(f.valor)}
+                ${!f.pagada ? ` · Resta: ${money(f.pendienteFactura)}` : ""}
+              </div>
+            </div>
+            <div class="${f.pagada ? "amount-pos" : "amount-warn"}">
+              ${f.pagada ? "Saldada" : money(f.pendienteFactura)}
+            </div>
+          </div>
+        `
+          )
+          .join("");
+      }
+
+      const abonosEl = document.getElementById("listaAbonosCliente");
+      if (!abonosCliente.length) {
+        abonosEl.innerHTML = `<div class="empty">Sin abonos registrados todavía.</div>`;
+      } else {
+        abonosEl.innerHTML = abonosCliente
+          .map(
+            (a) => `
+          <div class="list-item">
+            <div>
+              <div><strong>Abono recibido</strong><span class="badge badge-abono">ABONO</span></div>
+              <div class="meta">${formatFechaHora(a.createdAt)}</div>
+            </div>
+            <div class="amount-pos">+${money(a.valor)}</div>
           </div>
         `
           )
@@ -1663,20 +1803,23 @@
       listaDeudasEl.innerHTML = !deudores.length
         ? `<div class="empty">No hay clientes con saldo pendiente.</div>`
         : deudores
-            .map(
-              (c) => `
-          <div class="list-item">
+            .map((c) => {
+              const cantFacturas = ventas.filter(
+                (v) => v.tipoPago === "fiado" && v.clienteId === c.id
+              ).length;
+              return `
+          <div class="list-item clickable" onclick="abrirDetalleCliente('${c.id}')">
             <div>
               <div><strong>${c.nombre}</strong></div>
-              <div class="meta">Saldo por cobrar</div>
+              <div class="meta">${cantFacturas} compra${cantFacturas === 1 ? "" : "s"} fiada${cantFacturas === 1 ? "" : "s"} · Ver facturas</div>
             </div>
             <div class="debt-right">
               <span class="amount-warn">${money(c.saldo)}</span>
-              <button type="button" class="btn btn-secondary btn-action" onclick="abrirPanelAbono('${c.id}')">Abonar</button>
+              <button type="button" class="btn btn-secondary btn-action" onclick="event.stopPropagation(); abrirPanelAbono('${c.id}')">Abonar</button>
             </div>
           </div>
-        `
-            )
+        `;
+            })
             .join("");
 
       // 4. GESTIÓN -> ESTADÍSTICAS
@@ -1705,6 +1848,10 @@
         "Sin movimientos en este periodo."
       );
 
+      if (clienteDetalleActualId && !document.getElementById("panelDetalleCliente").classList.contains("hidden")) {
+        await renderDetalleCliente(clienteDetalleActualId);
+      }
+
       await refrescarSelectoresClientes();
     }
 
@@ -1728,11 +1875,20 @@
     }
 
     window.cerrarPaneles = function () {
+      document.getElementById("panelDetalleCliente").classList.add("hidden");
       document.getElementById("panelVenta").classList.add("hidden");
       document.getElementById("panelGasto").classList.add("hidden");
       document.getElementById("panelAbono").classList.add("hidden");
       document.getElementById("modalConfirmAbono").classList.add("hidden");
       abonoPendienteConfirmacion = null;
+      clienteDetalleActualId = null;
+    };
+
+    window.abrirDetalleCliente = async function (clienteId) {
+      cerrarPaneles();
+      clienteDetalleActualId = clienteId;
+      await renderDetalleCliente(clienteId);
+      document.getElementById("panelDetalleCliente").classList.remove("hidden");
     };
 
     window.abrirPanelVenta = async function () {
@@ -1771,7 +1927,7 @@
       bloqueCliente.classList.toggle("hidden", tipo !== "fiado");
     }
 
-    for (const overlayId of ["panelVenta", "panelGasto", "panelAbono"]) {
+    for (const overlayId of ["panelDetalleCliente", "panelVenta", "panelGasto", "panelAbono"]) {
       document.getElementById(overlayId).addEventListener("click", (e) => {
         if (e.target.id === overlayId) cerrarPaneles();
       });
