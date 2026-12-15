@@ -214,7 +214,6 @@
       box-shadow: 0 0 0 3px var(--primary-soft);
     }
 
-    /* ATAJOS DE MONTO RÁPIDO */
     .quick-chips {
       display: flex;
       flex-wrap: wrap;
@@ -1168,7 +1167,6 @@
     </div>
 
     <div class="full-screen-body">
-      <!-- FORMULARIO EDITAR DATOS DE CONTACTO -->
       <form id="formEditarContactoDetalle" class="card hidden">
         <h3>Editar datos</h3>
         <label for="editContactoNombre">Nombre / Empresa</label>
@@ -1188,7 +1186,6 @@
 
       <div id="infoContactoExtra" class="summary-box hidden"></div>
 
-      <!-- CONTENIDO PARA CLIENTE -->
       <div id="bloqueDetalleCliente">
         <div class="grid-3" style="margin-bottom: 12px;">
           <div class="stat">
@@ -1220,7 +1217,6 @@
         </div>
       </div>
 
-      <!-- CONTENIDO PARA PROVEEDOR -->
       <div id="bloqueDetalleProveedor" class="hidden">
         <div class="grid-3" style="margin-bottom: 12px;">
           <div class="stat">
@@ -1328,10 +1324,24 @@
           <select id="egresoCategoria" required></select>
 
           <div id="bloqueProveedorGasto">
+            <label for="buscarProveedorGasto">Buscar proveedor</label>
+            <input type="text" id="buscarProveedorGasto" placeholder="Escribe nombre para filtrar..." />
+
             <label for="egresoProveedor">Proveedor (opcional)</label>
-            <select id="egresoProveedor">
-              <option value="">Sin proveedor específico</option>
-            </select>
+            <div class="row-flex" style="margin-bottom: 12px;">
+              <select id="egresoProveedor">
+                <option value="">Sin proveedor específico</option>
+              </select>
+              <button type="button" class="btn btn-secondary btn-action" id="btnNuevoProveedorRapido">+ Nuevo</button>
+            </div>
+
+            <div id="cajaNuevoProveedor" class="hidden" style="background: var(--bg); padding: 12px; border-radius: 11px; margin-bottom: 12px;">
+              <label for="nuevoProveedorNombre">Nombre del proveedor</label>
+              <div class="row-flex">
+                <input type="text" id="nuevoProveedorNombre" placeholder="Ej. Distribuidora Central" />
+                <button type="button" class="btn btn-primary btn-action" id="btnGuardarProveedorRapido">Guardar</button>
+              </div>
+            </div>
           </div>
 
           <label for="egresoConcepto">Concepto / motivo</label>
@@ -1832,17 +1842,18 @@
         .sort((a, b) => b.saldo - a.saldo || a.nombre.localeCompare(b.nombre));
     }
 
-    async function refrescarSelectoresContactos(filtroClienteTexto = "") {
+    async function refrescarSelectoresContactos(filtroClienteTexto = "", filtroProveedorTexto = "", autoSelectMatch = false) {
       const [clientesConSaldo, proveedores] = await Promise.all([
         calcularSaldosClientes(),
         getAllItems("proveedores")
       ]);
 
+      // CLIENTES EN VENTA
       const selVenta = document.getElementById("ventaCliente");
       const currentVenta = selVenta.value;
-      const q = filtroClienteTexto.trim().toLowerCase();
-      const clientesFiltrados = q
-        ? clientesConSaldo.filter((c) => c.nombre.toLowerCase().includes(q) || c.id === currentVenta)
+      const qCli = (filtroClienteTexto || "").trim().toLowerCase();
+      const clientesFiltrados = qCli
+        ? clientesConSaldo.filter((c) => c.nombre.toLowerCase().includes(qCli))
         : clientesConSaldo;
 
       selVenta.innerHTML = `<option value="">Selecciona un cliente...</option>`;
@@ -1852,10 +1863,18 @@
         opt.textContent = c.saldo > 0 ? `${c.nombre} (Debe ${money(c.saldo)})` : c.nombre;
         selVenta.appendChild(opt);
       }
-      if (currentVenta && clientesFiltrados.some((c) => c.id === currentVenta)) {
+
+      if (qCli && autoSelectMatch) {
+        if (clientesFiltrados.length > 0) {
+          selVenta.value = clientesFiltrados[0].id;
+        } else {
+          selVenta.value = "";
+        }
+      } else if (currentVenta && clientesFiltrados.some((c) => c.id === currentVenta)) {
         selVenta.value = currentVenta;
       }
 
+      // ABONOS
       const selAbono = document.getElementById("abonoCliente");
       const currentAbono = selAbono.value;
       const deudores = clientesConSaldo.filter((c) => c.saldo > 0);
@@ -1870,9 +1889,14 @@
         selAbono.value = currentAbono;
       }
 
+      // PROVEEDORES EN GASTO
       const selProv = document.getElementById("egresoProveedor");
       const currentProv = selProv.value;
-      const provOrdenados = [...proveedores].sort((a, b) => a.nombre.localeCompare(b.nombre));
+      const qProv = (filtroProveedorTexto || "").trim().toLowerCase();
+      const provOrdenados = [...proveedores]
+        .sort((a, b) => a.nombre.localeCompare(b.nombre))
+        .filter((p) => !qProv || p.nombre.toLowerCase().includes(qProv));
+
       selProv.innerHTML = `<option value="">Sin proveedor específico</option>`;
       for (const p of provOrdenados) {
         const opt = document.createElement("option");
@@ -1880,7 +1904,16 @@
         opt.textContent = p.nombre;
         selProv.appendChild(opt);
       }
-      if (currentProv) selProv.value = currentProv;
+
+      if (qProv && autoSelectMatch) {
+        if (provOrdenados.length > 0) {
+          selProv.value = provOrdenados[0].id;
+        } else {
+          selProv.value = "";
+        }
+      } else if (currentProv && provOrdenados.some((p) => p.id === currentProv)) {
+        selProv.value = currentProv;
+      }
 
       actualizarVisibilidadAbonoProveedorGasto();
       await actualizarSelectorFacturasAbono();
@@ -2629,7 +2662,7 @@
         "No hay movimientos para los filtros seleccionados."
       );
 
-      // 3. DEUDAS (ÚNICAMENTE CLIENTES Y FACTURAS PENDIENTES)
+      // 3. DEUDAS
       const listaDeudasEl = document.getElementById("listaDeudas");
       const deudores = clientesConSaldo.filter((c) => c.saldo > 0);
       listaDeudasEl.innerHTML = !deudores.length
@@ -2653,7 +2686,7 @@
             })
             .join("");
 
-      // 4. GESTIÓN -> CLIENTES Y PROVEEDORES (DIRECTORIO COMPLETO)
+      // 4. GESTIÓN -> CLIENTES Y PROVEEDORES
       const filtroTipoCont = document.getElementById("filtroTipoContacto").value;
       const textoBusqueda = document.getElementById("buscarContacto").value.trim().toLowerCase();
 
@@ -2751,7 +2784,11 @@
         await renderDetalleContacto(detalleActual.tipo, detalleActual.id, detalleActual.soloPendiente);
       }
 
-      await refrescarSelectoresContactos(document.getElementById("buscarClienteVenta").value);
+      await refrescarSelectoresContactos(
+        document.getElementById("buscarClienteVenta").value,
+        document.getElementById("buscarProveedorGasto").value,
+        false
+      );
     }
 
     function resetearGestionAlCerrar() {
@@ -2818,7 +2855,8 @@
     window.abrirPanelVenta = async function (itemEditar = null) {
       cerrarPaneles();
       document.getElementById("buscarClienteVenta").value = "";
-      await refrescarSelectoresContactos();
+      document.getElementById("cajaNuevoCliente").classList.add("hidden");
+      await refrescarSelectoresContactos("", "", false);
 
       const btnOtra = document.getElementById("btnGuardarVentaYOtra");
       const accionesWrap = document.getElementById("accionesNuevaVenta");
@@ -2873,7 +2911,9 @@
 
     window.abrirPanelGasto = async function (itemEditar = null) {
       cerrarPaneles();
-      await refrescarSelectoresContactos();
+      document.getElementById("buscarProveedorGasto").value = "";
+      document.getElementById("cajaNuevoProveedor").classList.add("hidden");
+      await refrescarSelectoresContactos("", "", false);
 
       const btnOtro = document.getElementById("btnGuardarGastoYOtro");
       const accionesWrap = document.getElementById("accionesNuevoGasto");
@@ -2912,7 +2952,7 @@
 
     window.abrirPanelAbono = async function (clienteId = "", facturaId = "", itemEditar = null) {
       cerrarPaneles();
-      await refrescarSelectoresContactos();
+      await refrescarSelectoresContactos("", "", false);
 
       if (itemEditar) {
         editandoMovimiento = { store: "abonos", id: itemEditar.id };
@@ -2969,7 +3009,6 @@
       bloqueCliente.classList.toggle("hidden", tipo !== "fiado");
     }
 
-    // EVENTOS DE CHIPS RÁPIDOS DE VALOR
     document.querySelectorAll(".quick-chips").forEach((group) => {
       const targetId = group.dataset.target;
       group.addEventListener("click", (e) => {
@@ -3040,7 +3079,11 @@
     document.getElementById("btnFiado").addEventListener("click", () => setTipoPago("fiado"));
 
     document.getElementById("buscarClienteVenta").addEventListener("input", (e) => {
-      refrescarSelectoresContactos(e.target.value);
+      refrescarSelectoresContactos(e.target.value, document.getElementById("buscarProveedorGasto").value, true);
+    });
+
+    document.getElementById("buscarProveedorGasto").addEventListener("input", (e) => {
+      refrescarSelectoresContactos(document.getElementById("buscarClienteVenta").value, e.target.value, true);
     });
 
     document.getElementById("egresoCategoria").addEventListener("change", actualizarVisibilidadProveedorGasto);
@@ -3048,7 +3091,7 @@
 
     document.getElementById("btnNuevoClienteRapido").addEventListener("click", () => {
       document.getElementById("cajaNuevoCliente").classList.toggle("hidden");
-      document.getElementById("nuevoClienteNombre").focus();
+      setTimeout(() => document.getElementById("nuevoClienteNombre").focus(), 40);
     });
 
     document.getElementById("btnGuardarClienteRapido").addEventListener("click", async () => {
@@ -3063,9 +3106,32 @@
       input.value = "";
       document.getElementById("buscarClienteVenta").value = "";
       document.getElementById("cajaNuevoCliente").classList.add("hidden");
-      await refrescarSelectoresContactos();
+      await refrescarSelectoresContactos("", document.getElementById("buscarProveedorGasto").value, false);
       document.getElementById("ventaCliente").value = cliente.id;
       showToast(`Cliente "${nombre}" agregado`);
+    });
+
+    document.getElementById("btnNuevoProveedorRapido").addEventListener("click", () => {
+      document.getElementById("cajaNuevoProveedor").classList.toggle("hidden");
+      setTimeout(() => document.getElementById("nuevoProveedorNombre").focus(), 40);
+    });
+
+    document.getElementById("btnGuardarProveedorRapido").addEventListener("click", async () => {
+      const input = document.getElementById("nuevoProveedorNombre");
+      const nombre = input.value.trim();
+      if (!nombre) {
+        showToast("Escribe el nombre del proveedor");
+        return;
+      }
+      const proveedor = { ...createRecordBase(), nombre, telefono: "", nota: "" };
+      await putItem("proveedores", proveedor);
+      input.value = "";
+      document.getElementById("buscarProveedorGasto").value = "";
+      document.getElementById("cajaNuevoProveedor").classList.add("hidden");
+      await refrescarSelectoresContactos(document.getElementById("buscarClienteVenta").value, "", false);
+      document.getElementById("egresoProveedor").value = proveedor.id;
+      actualizarVisibilidadAbonoProveedorGasto();
+      showToast(`Proveedor "${nombre}" agregado`);
     });
 
     document.getElementById("formContacto").addEventListener("submit", async (e) => {
@@ -3162,6 +3228,7 @@
 
       document.getElementById("ventaValor").value = "";
       document.getElementById("ventaObservacion").value = "";
+      document.getElementById("buscarClienteVenta").value = "";
       document.getElementById("ventaCliente").value = "";
       document.getElementById("ventaAbonoInicial").value = "";
 
@@ -3399,6 +3466,7 @@
       document.getElementById("egresoConcepto").value = "";
       document.getElementById("egresoValor").value = "";
       document.getElementById("egresoObservacion").value = "";
+      document.getElementById("buscarProveedorGasto").value = "";
       document.getElementById("egresoProveedor").value = "";
       document.getElementById("egresoAbonoProveedor").value = "";
       actualizarVisibilidadProveedorGasto();
