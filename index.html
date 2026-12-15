@@ -123,21 +123,21 @@
       margin-bottom: 12px;
     }
 
-    .pill-tabs {
+    .pill-tabs-3 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
       margin-bottom: 12px;
     }
 
     .pill-tab-btn {
       border: 1.5px solid var(--border);
       background: var(--card);
-      min-height: 46px;
-      padding: 8px;
+      min-height: 44px;
+      padding: 8px 6px;
       border-radius: 11px;
       font-weight: 700;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       color: var(--muted);
       cursor: pointer;
     }
@@ -400,6 +400,52 @@
       font-size: 0.9rem;
     }
 
+    .ratio-bar {
+      width: 100%;
+      height: 14px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      margin: 8px 0 6px 0;
+      border: 1px solid var(--border);
+    }
+
+    .ratio-contado {
+      background: var(--success);
+      height: 100%;
+    }
+
+    .ratio-fiado {
+      background: var(--warning);
+      height: 100%;
+    }
+
+    .bar-row {
+      margin-bottom: 10px;
+    }
+
+    .bar-row-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      margin-bottom: 4px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -562,13 +608,40 @@
 
       <div class="card">
         <h2>Balance financiero</h2>
-        <label for="filtroBalance">Periodo</label>
-        <select id="filtroBalance">
-          <option value="hoy">Hoy</option>
-          <option value="semana">Últimos 7 días</option>
-          <option value="mes">Este mes</option>
-          <option value="todo">Todo el historial</option>
-        </select>
+        <div class="grid-2">
+          <div>
+            <label for="filtroBalance">Periodo</label>
+            <select id="filtroBalance">
+              <option value="hoy">Hoy</option>
+              <option value="ayer">Ayer</option>
+              <option value="semana">Últimos 7 días</option>
+              <option value="mes">Este mes</option>
+              <option value="todo">Todo el historial</option>
+              <option value="rango">Rango de fechas</option>
+            </select>
+          </div>
+          <div>
+            <label for="filtroTipoBalance">Tipo de movimiento</label>
+            <select id="filtroTipoBalance">
+              <option value="todos">Todos</option>
+              <option value="contado">Ventas contado</option>
+              <option value="fiado">Ventas fiadas</option>
+              <option value="abono">Abonos</option>
+              <option value="gasto">Gastos</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="rangoFechasBalance" class="grid-2 hidden">
+          <div>
+            <label for="fechaDesdeBalance">Desde</label>
+            <input type="date" id="fechaDesdeBalance" />
+          </div>
+          <div>
+            <label for="fechaHastaBalance">Hasta</label>
+            <input type="date" id="fechaHastaBalance" />
+          </div>
+        </div>
 
         <div class="grid-2" style="margin-bottom: 10px;">
           <div class="stat">
@@ -590,17 +663,14 @@
         </div>
 
         <div class="stat">
-          <div class="label">Caja neta (Contado + Abonos − Gastos)</div>
+          <div class="label">Caja neta del filtro (Contado + Abonos − Gastos)</div>
           <div class="value" id="balNeto">$0</div>
         </div>
       </div>
 
       <div class="card">
-        <h3>Cartera activa por cobrar</h3>
-        <div class="stat">
-          <div class="label">Total fiado pendiente de clientes</div>
-          <div class="value amount-warn" id="balCartera">$0</div>
-        </div>
+        <h3>Movimientos del filtro</h3>
+        <div id="listaBalanceMovs"></div>
       </div>
     </section>
 
@@ -631,18 +701,45 @@
         <button type="button" class="btn btn-secondary" onclick="abrirPanelAbono()">Registrar abono a deuda</button>
       </div>
 
-      <div class="pill-tabs">
-        <button type="button" class="pill-tab-btn active" data-gtab="reportes">Reportes</button>
+      <div class="pill-tabs-3">
+        <button type="button" class="pill-tab-btn active" data-gtab="estadisticas">Estadísticas</button>
+        <button type="button" class="pill-tab-btn" data-gtab="reportes">Reportes</button>
         <button type="button" class="pill-tab-btn" data-gtab="config">Configuración</button>
       </div>
 
+      <!-- SUBSECCIÓN GESTIÓN: ESTADÍSTICAS -->
+      <div id="gtab-estadisticas">
+        <div class="card">
+          <h2>Contado vs. Fiado (Todo el historial)</h2>
+          <div class="ratio-bar">
+            <div class="ratio-contado" id="barraContadoPct" style="width: 50%;"></div>
+            <div class="ratio-fiado" id="barraFiadoPct" style="width: 50%;"></div>
+          </div>
+          <div class="row-flex" style="justify-content: space-between; font-size: 0.84rem;">
+            <span class="amount-pos" id="textoContadoPct">Contado: 0%</span>
+            <span class="amount-warn" id="textoFiadoPct">Fiado: 0%</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Actividad últimos 7 días (Ventas + Abonos)</h3>
+          <div id="grafico7Dias"></div>
+        </div>
+
+        <div class="card">
+          <h3>Mayores deudores</h3>
+          <div id="topDeudores"></div>
+        </div>
+      </div>
+
       <!-- SUBSECCIÓN GESTIÓN: REPORTES -->
-      <div id="gtab-reportes">
+      <div id="gtab-reportes" class="hidden">
         <div class="card">
           <h2>Reporte detallado</h2>
           <label for="filtroReporte">Periodo</label>
           <select id="filtroReporte">
             <option value="hoy">Hoy</option>
+            <option value="ayer">Ayer</option>
             <option value="semana">Últimos 7 días</option>
             <option value="mes">Este mes</option>
             <option value="todo">Todo el historial</option>
@@ -952,17 +1049,38 @@
       return d.getTime();
     }
 
-    function startOfPeriod(period) {
-      const now = Date.now();
-      if (period === "hoy") return startOfToday();
-      if (period === "semana") return now - 7 * 24 * 60 * 60 * 1000;
+    function getRangeByPeriod(period, customDesdeStr = "", customHastaStr = "") {
+      const hoyInicio = startOfToday();
+      const hoyFin = hoyInicio + 24 * 60 * 60 * 1000 - 1;
+
+      if (period === "hoy") {
+        return { desde: hoyInicio, hasta: Infinity };
+      }
+      if (period === "ayer") {
+        return { desde: hoyInicio - 24 * 60 * 60 * 1000, hasta: hoyInicio - 1 };
+      }
+      if (period === "semana") {
+        return { desde: hoyInicio - 6 * 24 * 60 * 60 * 1000, hasta: Infinity };
+      }
       if (period === "mes") {
         const d = new Date();
         d.setDate(1);
         d.setHours(0, 0, 0, 0);
-        return d.getTime();
+        return { desde: d.getTime(), hasta: Infinity };
       }
-      return 0;
+      if (period === "rango") {
+        const desde = customDesdeStr
+          ? new Date(`${customDesdeStr}T00:00:00`).getTime()
+          : 0;
+        const hasta = customHastaStr
+          ? new Date(`${customHastaStr}T23:59:59.999`).getTime()
+          : Infinity;
+        return {
+          desde: Number.isNaN(desde) ? 0 : desde,
+          hasta: Number.isNaN(hasta) ? Infinity : hasta
+        };
+      }
+      return { desde: 0, hasta: Infinity };
     }
 
     async function cargarConfig() {
@@ -1072,22 +1190,151 @@
       });
     }
 
-    function resumirPeriodo(ventas, abonos, egresos, desde) {
-      const vP = ventas.filter((v) => v.createdAt >= desde);
-      const aP = abonos.filter((a) => a.createdAt >= desde);
-      const eP = egresos.filter((e) => e.createdAt >= desde);
+    function construirMovimientos(ventas, abonos, egresos, mapaClientes) {
+      return [
+        ...ventas.map((v) => ({
+          ...v,
+          kind: v.tipoPago === "fiado" ? "fiado" : "contado",
+          title:
+            v.tipoPago === "fiado"
+              ? `Venta fiada · ${mapaClientes[v.clienteId] || "Cliente"}`
+              : "Venta de contado",
+          badge: v.tipoPago === "fiado" ? "FIADO" : "CONTADO",
+          badgeClass: v.tipoPago === "fiado" ? "badge-fiado" : "badge-contado",
+          amountClass: v.tipoPago === "fiado" ? "amount-warn" : "amount-pos",
+          sign: "+"
+        })),
+        ...abonos.map((a) => ({
+          ...a,
+          kind: "abono",
+          title: `Abono · ${mapaClientes[a.clienteId] || "Cliente"}`,
+          badge: "ABONO",
+          badgeClass: "badge-abono",
+          amountClass: "amount-pos",
+          sign: "+"
+        })),
+        ...egresos.map((e) => ({
+          ...e,
+          kind: "gasto",
+          title: e.concepto || "Gasto",
+          badge: "GASTO",
+          badgeClass: "badge-egreso",
+          amountClass: "amount-neg",
+          sign: "-"
+        }))
+      ].sort((a, b) => b.createdAt - a.createdAt);
+    }
 
-      const contado = vP
+    function resumirMovimientos(movimientos) {
+      const contado = movimientos
+        .filter((m) => m.kind === "contado")
+        .reduce((acc, m) => acc + Number(m.valor || 0), 0);
+      const fiado = movimientos
+        .filter((m) => m.kind === "fiado")
+        .reduce((acc, m) => acc + Number(m.valor || 0), 0);
+      const abonosSum = movimientos
+        .filter((m) => m.kind === "abono")
+        .reduce((acc, m) => acc + Number(m.valor || 0), 0);
+      const egresosSum = movimientos
+        .filter((m) => m.kind === "gasto")
+        .reduce((acc, m) => acc + Number(m.valor || 0), 0);
+      const neto = contado + abonosSum - egresosSum;
+      return { contado, fiado, abonos: abonosSum, egresos: egresosSum, neto };
+    }
+
+    function renderListaMovimientos(containerEl, movimientos, usarSoloHora = false, vacioTexto = "Sin movimientos.") {
+      if (!movimientos.length) {
+        containerEl.innerHTML = `<div class="empty">${vacioTexto}</div>`;
+        return;
+      }
+      containerEl.innerHTML = movimientos
+        .map(
+          (m) => `
+        <div class="list-item">
+          <div>
+            <div><strong>${m.title}</strong><span class="badge ${m.badgeClass}">${m.badge}</span></div>
+            <div class="meta">${usarSoloHora ? formatHora(m.createdAt) : formatFechaHora(m.createdAt)}</div>
+          </div>
+          <div class="${m.amountClass}">${m.sign}${money(m.valor)}</div>
+        </div>
+      `
+        )
+        .join("");
+    }
+
+    function renderEstadisticas(ventas, abonos, clientesConSaldo) {
+      const totalContado = ventas
         .filter((v) => v.tipoPago === "contado")
         .reduce((acc, v) => acc + Number(v.valor || 0), 0);
-      const fiado = vP
+      const totalFiado = ventas
         .filter((v) => v.tipoPago === "fiado")
         .reduce((acc, v) => acc + Number(v.valor || 0), 0);
-      const abonosSum = aP.reduce((acc, a) => acc + Number(a.valor || 0), 0);
-      const egresosSum = eP.reduce((acc, e) => acc + Number(e.valor || 0), 0);
-      const neto = contado + abonosSum - egresosSum;
+      const totalVentas = totalContado + totalFiado;
 
-      return { contado, fiado, abonos: abonosSum, egresos: egresosSum, neto, vP, aP, eP };
+      const pctContado = totalVentas > 0 ? Math.round((totalContado / totalVentas) * 100) : 50;
+      const pctFiado = totalVentas > 0 ? 100 - pctContado : 50;
+
+      document.getElementById("barraContadoPct").style.width = `${pctContado}%`;
+      document.getElementById("barraFiadoPct").style.width = `${pctFiado}%`;
+      document.getElementById("textoContadoPct").textContent = `Contado: ${pctContado}% (${money(totalContado)})`;
+      document.getElementById("textoFiadoPct").textContent = `Fiado: ${pctFiado}% (${money(totalFiado)})`;
+
+      // Últimos 7 días
+      const hoyInicio = startOfToday();
+      const dias = [];
+      for (let i = 6; i >= 0; i--) {
+        const inicioDia = hoyInicio - i * 24 * 60 * 60 * 1000;
+        const finDia = inicioDia + 24 * 60 * 60 * 1000 - 1;
+        const sumaDia =
+          ventas
+            .filter((v) => v.createdAt >= inicioDia && v.createdAt <= finDia)
+            .reduce((acc, v) => acc + Number(v.valor || 0), 0) +
+          abonos
+            .filter((a) => a.createdAt >= inicioDia && a.createdAt <= finDia)
+            .reduce((acc, a) => acc + Number(a.valor || 0), 0);
+
+        const labelDia = new Date(inicioDia).toLocaleDateString("es-CO", {
+          weekday: "short",
+          day: "2-digit"
+        });
+        dias.push({ label: labelDia, total: sumaDia });
+      }
+
+      const maxDia = Math.max(...dias.map((d) => d.total), 1);
+      document.getElementById("grafico7Dias").innerHTML = dias
+        .map((d) => {
+          const ancho = Math.round((d.total / maxDia) * 100);
+          return `
+          <div class="bar-row">
+            <div class="bar-row-head">
+              <strong>${d.label}</strong>
+              <span>${money(d.total)}</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width: ${ancho}%;"></div>
+            </div>
+          </div>
+        `;
+        })
+        .join("");
+
+      // Top deudores
+      const topDeudores = clientesConSaldo.filter((c) => c.saldo > 0).slice(0, 5);
+      const topEl = document.getElementById("topDeudores");
+      if (!topDeudores.length) {
+        topEl.innerHTML = `<div class="empty">No hay deudas activas registradas.</div>`;
+      } else {
+        topEl.innerHTML = topDeudores
+          .map(
+            (c, idx) => `
+          <div class="list-item">
+            <div><strong>#${idx + 1} ${c.nombre}</strong></div>
+            <div class="amount-warn">${money(c.saldo)}</div>
+          </div>
+        `
+          )
+          .join("");
+      }
     }
 
     async function renderTodo() {
@@ -1108,69 +1355,54 @@
       document.getElementById("pendingSyncBadge").textContent =
         pendientes > 0 ? `Local · ${pendientes} sin nube` : "Local al día";
 
+      const todosMovs = construirMovimientos(ventas, abonos, egresos, mapaClientes);
+
       // 1. INICIO
-      const hoy = resumirPeriodo(ventas, abonos, egresos, startOfToday());
-      document.getElementById("hoyContado").textContent = money(hoy.contado);
-      document.getElementById("hoyFiado").textContent = money(hoy.fiado);
-      document.getElementById("hoyEgreso").textContent = money(hoy.egresos);
+      const rangoHoy = getRangeByPeriod("hoy");
+      const movsHoy = todosMovs.filter((m) => m.createdAt >= rangoHoy.desde && m.createdAt <= rangoHoy.hasta);
+      const resHoy = resumirMovimientos(movsHoy);
+      document.getElementById("hoyContado").textContent = money(resHoy.contado);
+      document.getElementById("hoyFiado").textContent = money(resHoy.fiado);
+      document.getElementById("hoyEgreso").textContent = money(resHoy.egresos);
       document.getElementById("totalPorCobrar").textContent = money(totalPorCobrar);
+      renderListaMovimientos(
+        document.getElementById("listaHoy"),
+        movsHoy,
+        true,
+        "Aún no hay movimientos registrados hoy."
+      );
 
-      const movsHoy = [
-        ...hoy.vP.map((v) => ({
-          ...v,
-          title:
-            v.tipoPago === "fiado"
-              ? `Venta fiada · ${mapaClientes[v.clienteId] || "Cliente"}`
-              : "Venta de contado",
-          badge: v.tipoPago === "fiado" ? "FIADO" : "CONTADO",
-          badgeClass: v.tipoPago === "fiado" ? "badge-fiado" : "badge-contado",
-          amountClass: v.tipoPago === "fiado" ? "amount-warn" : "amount-pos",
-          sign: "+"
-        })),
-        ...hoy.aP.map((a) => ({
-          ...a,
-          title: `Abono · ${mapaClientes[a.clienteId] || "Cliente"}`,
-          badge: "ABONO",
-          badgeClass: "badge-abono",
-          amountClass: "amount-pos",
-          sign: "+"
-        })),
-        ...hoy.eP.map((e) => ({
-          ...e,
-          title: e.concepto || "Gasto",
-          badge: "GASTO",
-          badgeClass: "badge-egreso",
-          amountClass: "amount-neg",
-          sign: "-"
-        }))
-      ].sort((a, b) => b.createdAt - a.createdAt);
-
-      const listaHoyEl = document.getElementById("listaHoy");
-      listaHoyEl.innerHTML = !movsHoy.length
-        ? `<div class="empty">Aún no hay movimientos registrados hoy.</div>`
-        : movsHoy
-            .map(
-              (m) => `
-          <div class="list-item">
-            <div>
-              <div><strong>${m.title}</strong><span class="badge ${m.badgeClass}">${m.badge}</span></div>
-              <div class="meta">${formatHora(m.createdAt)}</div>
-            </div>
-            <div class="${m.amountClass}">${m.sign}${money(m.valor)}</div>
-          </div>
-        `
-            )
-            .join("");
-
-      // 2. BALANCE
+      // 2. BALANCE (con filtros de periodo, rango de fechas y tipo)
       const balPeriodo = document.getElementById("filtroBalance").value;
-      const bal = resumirPeriodo(ventas, abonos, egresos, startOfPeriod(balPeriodo));
-      document.getElementById("balContado").textContent = money(bal.contado);
-      document.getElementById("balFiado").textContent = money(bal.fiado);
-      document.getElementById("balAbonos").textContent = money(bal.abonos);
-      document.getElementById("balEgresos").textContent = money(bal.egresos);
-      document.getElementById("balNeto").textContent = money(bal.neto);
-      document.getElementById("balCartera").textContent = money(totalPorCobrar);
+      const balTipo = document.getElementById("filtroTipoBalance").value;
+      const desdeStr = document.getElementById("fechaDesdeBalance").value;
+      const hastaStr = document.getElementById("fechaHastaBalance").value;
+
+      document.getElementById("rangoFechasBalance").classList.toggle("hidden", balPeriodo !== "rango");
+
+      const rangoBal = getRangeByPeriod(balPeriodo, desdeStr, hastaStr);
+      const movsPeriodoBal = todosMovs.filter(
+        (m) => m.createdAt >= rangoBal.desde && m.createdAt <= rangoBal.hasta
+      );
+      const resBal = resumirMovimientos(movsPeriodoBal);
+
+      document.getElementById("balContado").textContent = money(resBal.contado);
+      document.getElementById("balFiado").textContent = money(resBal.fiado);
+      document.getElementById("balAbonos").textContent = money(resBal.abonos);
+      document.getElementById("balEgresos").textContent = money(resBal.egresos);
+      document.getElementById("balNeto").textContent = money(resBal.neto);
+
+      const movsFiltradosBal =
+        balTipo === "todos"
+          ? movsPeriodoBal
+          : movsPeriodoBal.filter((m) => m.kind === balTipo);
+
+      renderListaMovimientos(
+        document.getElementById("listaBalanceMovs"),
+        movsFiltradosBal,
+        balPeriodo === "hoy" || balPeriodo === "ayer",
+        "No hay movimientos para los filtros seleccionados."
+      );
 
       // 3. DEUDAS
       const listaDeudasEl = document.getElementById("listaDeudas");
@@ -1194,60 +1426,27 @@
             )
             .join("");
 
+      // 4. GESTIÓN -> ESTADÍSTICAS
+      renderEstadisticas(ventas, abonos, clientesConSaldo);
+
       // 4. GESTIÓN -> REPORTES
       const repPeriodo = document.getElementById("filtroReporte").value;
-      const rep = resumirPeriodo(ventas, abonos, egresos, startOfPeriod(repPeriodo));
-      document.getElementById("repContado").textContent = money(rep.contado);
-      document.getElementById("repFiado").textContent = money(rep.fiado);
-      document.getElementById("repAbonos").textContent = money(rep.abonos);
-      document.getElementById("repEgresos").textContent = money(rep.egresos);
+      const rangoRep = getRangeByPeriod(repPeriodo);
+      const movsRep = todosMovs.filter(
+        (m) => m.createdAt >= rangoRep.desde && m.createdAt <= rangoRep.hasta
+      );
+      const resRep = resumirMovimientos(movsRep);
+      document.getElementById("repContado").textContent = money(resRep.contado);
+      document.getElementById("repFiado").textContent = money(resRep.fiado);
+      document.getElementById("repAbonos").textContent = money(resRep.abonos);
+      document.getElementById("repEgresos").textContent = money(resRep.egresos);
 
-      const movsRep = [
-        ...rep.vP.map((v) => ({
-          ...v,
-          title:
-            v.tipoPago === "fiado"
-              ? `Venta fiada · ${mapaClientes[v.clienteId] || "Cliente"}`
-              : "Venta de contado",
-          badge: v.tipoPago === "fiado" ? "FIADO" : "CONTADO",
-          badgeClass: v.tipoPago === "fiado" ? "badge-fiado" : "badge-contado",
-          amountClass: v.tipoPago === "fiado" ? "amount-warn" : "amount-pos",
-          sign: "+"
-        })),
-        ...rep.aP.map((a) => ({
-          ...a,
-          title: `Abono · ${mapaClientes[a.clienteId] || "Cliente"}`,
-          badge: "ABONO",
-          badgeClass: "badge-abono",
-          amountClass: "amount-pos",
-          sign: "+"
-        })),
-        ...rep.eP.map((e) => ({
-          ...e,
-          title: e.concepto || "Gasto",
-          badge: "GASTO",
-          badgeClass: "badge-egreso",
-          amountClass: "amount-neg",
-          sign: "-"
-        }))
-      ].sort((a, b) => b.createdAt - a.createdAt);
-
-      const listaReporteEl = document.getElementById("listaReporte");
-      listaReporteEl.innerHTML = !movsRep.length
-        ? `<div class="empty">Sin movimientos en este periodo.</div>`
-        : movsRep
-            .map(
-              (m) => `
-          <div class="list-item">
-            <div>
-              <div><strong>${m.title}</strong><span class="badge ${m.badgeClass}">${m.badge}</span></div>
-              <div class="meta">${formatFechaHora(m.createdAt)}</div>
-            </div>
-            <div class="${m.amountClass}">${m.sign}${money(m.valor)}</div>
-          </div>
-        `
-            )
-            .join("");
+      renderListaMovimientos(
+        document.getElementById("listaReporte"),
+        movsRep,
+        false,
+        "Sin movimientos en este periodo."
+      );
 
       await refrescarSelectoresClientes();
     }
@@ -1266,7 +1465,7 @@
       document.querySelectorAll(".pill-tab-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.gtab === gtabName);
       });
-      for (const tab of ["reportes", "config"]) {
+      for (const tab of ["estadisticas", "reportes", "config"]) {
         document.getElementById(`gtab-${tab}`).classList.toggle("hidden", tab !== gtabName);
       }
     }
@@ -1315,7 +1514,6 @@
       bloqueCliente.classList.toggle("hidden", tipo !== "fiado");
     }
 
-    // Cerrar panel al tocar fuera de la tarjeta
     for (const overlayId of ["panelVenta", "panelGasto", "panelAbono"]) {
       document.getElementById(overlayId).addEventListener("click", (e) => {
         if (e.target.id === overlayId) cerrarPaneles();
@@ -1501,8 +1699,9 @@
       await renderTodo();
     });
 
-    document.getElementById("filtroBalance").addEventListener("change", renderTodo);
-    document.getElementById("filtroReporte").addEventListener("change", renderTodo);
+    for (const id of ["filtroBalance", "filtroTipoBalance", "fechaDesdeBalance", "fechaHastaBalance", "filtroReporte"]) {
+      document.getElementById(id).addEventListener("change", renderTodo);
+    }
 
     document.getElementById("btnExportar").addEventListener("click", async () => {
       const [clientes, ventas, abonos, egresos] = await Promise.all([
