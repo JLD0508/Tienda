@@ -632,6 +632,9 @@
           </div>
         </div>
 
+        <label for="filtroCategoriaBalance">Categoría</label>
+        <select id="filtroCategoriaBalance"></select>
+
         <div id="rangoFechasBalance" class="grid-2 hidden">
           <div>
             <label for="fechaDesdeBalance">Desde</label>
@@ -662,9 +665,15 @@
           </div>
         </div>
 
-        <div class="stat">
-          <div class="label">Caja neta del filtro (Contado + Abonos − Gastos)</div>
-          <div class="value" id="balNeto">$0</div>
+        <div class="grid-2">
+          <div class="stat">
+            <div class="label">Caja neta (Contado + Abonos − Gastos)</div>
+            <div class="value" id="balNeto">$0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Ganancia estimada (Ventas)</div>
+            <div class="value amount-pos" id="balGanancia">$0</div>
+          </div>
         </div>
       </div>
 
@@ -710,7 +719,51 @@
       <!-- SUBSECCIÓN GESTIÓN: ESTADÍSTICAS -->
       <div id="gtab-estadisticas">
         <div class="card">
-          <h2>Contado vs. Fiado (Todo el historial)</h2>
+          <h2>Filtros de estadísticas</h2>
+          <div class="grid-2">
+            <div>
+              <label for="filtroStatsPeriodo">Periodo</label>
+              <select id="filtroStatsPeriodo">
+                <option value="todo">Todo el historial</option>
+                <option value="hoy">Hoy</option>
+                <option value="ayer">Ayer</option>
+                <option value="semana">Últimos 7 días</option>
+                <option value="mes">Este mes</option>
+              </select>
+            </div>
+            <div>
+              <label for="filtroStatsCategoria">Categoría</label>
+              <select id="filtroStatsCategoria"></select>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top: 4px;">
+            <div class="stat">
+              <div class="label">Total ventas (Periodo/Filtro)</div>
+              <div class="value amount-pos" id="statsTotalVentas">$0</div>
+            </div>
+            <div class="stat">
+              <div class="label">Ganancia bruta estimada</div>
+              <div class="value amount-pos" id="statsGananciaBruta">$0</div>
+            </div>
+            <div class="stat">
+              <div class="label">Gastos del periodo</div>
+              <div class="value amount-neg" id="statsTotalGastos">$0</div>
+            </div>
+            <div class="stat">
+              <div class="label">Ganancia neta estimada</div>
+              <div class="value" id="statsGananciaNeta">$0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Rendimiento por línea de venta</h3>
+          <div id="desgloseCategoriasStats"></div>
+        </div>
+
+        <div class="card">
+          <h3>Contado vs. Fiado (Filtro actual)</h3>
           <div class="ratio-bar">
             <div class="ratio-contado" id="barraContadoPct" style="width: 50%;"></div>
             <div class="ratio-fiado" id="barraFiadoPct" style="width: 50%;"></div>
@@ -736,14 +789,22 @@
       <div id="gtab-reportes" class="hidden">
         <div class="card">
           <h2>Reporte detallado</h2>
-          <label for="filtroReporte">Periodo</label>
-          <select id="filtroReporte">
-            <option value="hoy">Hoy</option>
-            <option value="ayer">Ayer</option>
-            <option value="semana">Últimos 7 días</option>
-            <option value="mes">Este mes</option>
-            <option value="todo">Todo el historial</option>
-          </select>
+          <div class="grid-2">
+            <div>
+              <label for="filtroReporte">Periodo</label>
+              <select id="filtroReporte">
+                <option value="hoy">Hoy</option>
+                <option value="ayer">Ayer</option>
+                <option value="semana">Últimos 7 días</option>
+                <option value="mes">Este mes</option>
+                <option value="todo">Todo el historial</option>
+              </select>
+            </div>
+            <div>
+              <label for="filtroCategoriaReporte">Categoría</label>
+              <select id="filtroCategoriaReporte"></select>
+            </div>
+          </div>
 
           <div class="grid-2" style="margin-bottom: 12px;">
             <div class="stat">
@@ -772,23 +833,45 @@
       <!-- SUBSECCIÓN GESTIÓN: CONFIGURACIÓN -->
       <div id="gtab-config" class="hidden">
         <div class="card">
-          <h2>Parámetros de la tienda y app</h2>
+          <h2>Parámetros de la tienda y ganancia</h2>
           <form id="formConfig">
             <label for="cfgNombreTienda">Nombre de la tienda</label>
             <input type="text" id="cfgNombreTienda" placeholder="Tienda La Nueva" required />
 
-            <label for="cfgMoneda">Código de moneda</label>
-            <select id="cfgMoneda">
-              <option value="COP">COP ($)</option>
-              <option value="USD">USD ($)</option>
-              <option value="MXN">MXN ($)</option>
-            </select>
+            <div class="grid-2">
+              <div>
+                <label for="cfgMoneda">Código de moneda</label>
+                <select id="cfgMoneda">
+                  <option value="COP">COP ($)</option>
+                  <option value="USD">USD ($)</option>
+                  <option value="MXN">MXN ($)</option>
+                </select>
+              </div>
+              <div>
+                <label for="cfgDefaultPago">Tipo de pago por defecto</label>
+                <select id="cfgDefaultPago">
+                  <option value="contado">Contado</option>
+                  <option value="fiado">Fiado</option>
+                </select>
+              </div>
+            </div>
 
-            <label for="cfgDefaultPago">Tipo de pago por defecto en Nueva venta</label>
-            <select id="cfgDefaultPago">
-              <option value="contado">Contado</option>
-              <option value="fiado">Fiado</option>
-            </select>
+            <label for="cfgGananciaGeneral">% Ganancia general por defecto</label>
+            <input type="number" id="cfgGananciaGeneral" inputmode="decimal" min="0" max="100" step="0.1" required />
+
+            <div class="grid-2">
+              <div>
+                <label for="cfgGananciaGeneralCat">% Venta general</label>
+                <input type="number" id="cfgGananciaGeneralCat" inputmode="decimal" min="0" max="100" step="0.1" required />
+              </div>
+              <div>
+                <label for="cfgGananciaBebidas">% Gaseosas / Alcohol</label>
+                <input type="number" id="cfgGananciaBebidas" inputmode="decimal" min="0" max="100" step="0.1" required />
+              </div>
+            </div>
+
+            <label for="cfgGananciaMedicamentos">% Ganancia medicamentos</label>
+            <input type="number" id="cfgGananciaMedicamentos" inputmode="decimal" min="0" max="100" step="0.1" required />
 
             <div class="checkbox-row">
               <input type="checkbox" id="cfgConfirmarReset" checked />
@@ -820,6 +903,9 @@
         <button type="button" class="btn btn-close-panel" onclick="cerrarPaneles()">Volver</button>
       </div>
       <form id="formVenta">
+        <label for="ventaCategoria">Categoría de la venta</label>
+        <select id="ventaCategoria" required></select>
+
         <label for="ventaValor">Valor de la venta</label>
         <input type="number" id="ventaValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 15000" required />
 
@@ -860,6 +946,9 @@
         <button type="button" class="btn btn-close-panel" onclick="cerrarPaneles()">Volver</button>
       </div>
       <form id="formEgreso">
+        <label for="egresoCategoria">Categoría del gasto</label>
+        <select id="egresoCategoria" required></select>
+
         <label for="egresoConcepto">Concepto / motivo</label>
         <input type="text" id="egresoConcepto" placeholder="Ej. Compra de hielo, aseo, servicio" required />
 
@@ -942,9 +1031,22 @@
 
   <script>
     const DB_NAME = "TiendaLaNuevaDB";
-    const DB_VERSION = 2;
+    const DB_VERSION = 3;
     const STORES = ["clientes", "ventas", "abonos", "egresos", "config"];
     const CONFIG_ID = "app_config";
+
+    // Estructura escalable de categorías (fácil de ampliar a futuro)
+    const CATEGORIAS_VENTA = [
+      { id: "venta_general", nombre: "Venta general", defaultPct: 25 },
+      { id: "gaseosas_alcohol", nombre: "Gaseosas grandes y bebidas alcohólicas", defaultPct: 22 },
+      { id: "medicamentos", nombre: "Medicamentos", defaultPct: 30 }
+    ];
+
+    const CATEGORIAS_GASTO = [
+      { id: "mercancia_proveedores", nombre: "Mercancía / Proveedores" },
+      { id: "servicios_aseo", nombre: "Servicios y aseo" },
+      { id: "operacion_varios", nombre: "Operación / Varios" }
+    ];
 
     let db = null;
     let tipoPagoActual = "contado";
@@ -954,7 +1056,13 @@
       nombreTienda: "Tienda La Nueva",
       moneda: "COP",
       defaultPago: "contado",
-      confirmarReset: true
+      confirmarReset: true,
+      gananciaGeneral: 25,
+      pctPorCategoriaVenta: {
+        venta_general: 25,
+        gaseosas_alcohol: 22,
+        medicamentos: 30
+      }
     };
 
     const money = (num) => {
@@ -966,6 +1074,65 @@
         maximumFractionDigits: 0
       }).format(Number(num || 0));
     };
+
+    function getNombreCategoriaVenta(catId) {
+      const found = CATEGORIAS_VENTA.find((c) => c.id === catId);
+      return found ? found.nombre : "Venta general";
+    }
+
+    function getNombreCategoriaGasto(catId) {
+      const found = CATEGORIAS_GASTO.find((c) => c.id === catId);
+      return found ? found.nombre : "Operación / Varios";
+    }
+
+    function getPctGananciaVenta(catId) {
+      const mapa = appConfig.pctPorCategoriaVenta || {};
+      const val = mapa[catId] !== undefined ? Number(mapa[catId]) : Number(appConfig.gananciaGeneral ?? 25);
+      return Number.isNaN(val) ? 25 : Math.max(0, val);
+    }
+
+    function calcularGananciaVentaItem(venta) {
+      const catId = venta.categoriaId || "venta_general";
+      const pct = getPctGananciaVenta(catId);
+      return (Number(venta.valor || 0) * pct) / 100;
+    }
+
+    function poblarSelectoresCategorias() {
+      const selVenta = document.getElementById("ventaCategoria");
+      selVenta.innerHTML = CATEGORIAS_VENTA.map(
+        (c) => `<option value="${c.id}">${c.nombre}</option>`
+      ).join("");
+
+      const selGasto = document.getElementById("egresoCategoria");
+      selGasto.innerHTML = CATEGORIAS_GASTO.map(
+        (c) => `<option value="${c.id}">${c.nombre}</option>`
+      ).join("");
+
+      const opcionesFiltro = [
+        `<option value="todas">Todas las categorías</option>`,
+        `<optgroup label="Ventas">`,
+        ...CATEGORIAS_VENTA.map((c) => `<option value="${c.id}">${c.nombre}</option>`),
+        `</optgroup>`,
+        `<optgroup label="Gastos">`,
+        ...CATEGORIAS_GASTO.map((c) => `<option value="${c.id}">${c.nombre}</option>`),
+        `</optgroup>`
+      ].join("");
+
+      for (const id of ["filtroCategoriaBalance", "filtroCategoriaReporte"]) {
+        const el = document.getElementById(id);
+        const prev = el.value;
+        el.innerHTML = opcionesFiltro;
+        if (prev) el.value = prev;
+      }
+
+      const selStatsCat = document.getElementById("filtroStatsCategoria");
+      const prevStats = selStatsCat.value;
+      selStatsCat.innerHTML = [
+        `<option value="todas">Todas las ventas</option>`,
+        ...CATEGORIAS_VENTA.map((c) => `<option value="${c.id}">${c.nombre}</option>`)
+      ].join("");
+      if (prevStats) selStatsCat.value = prevStats;
+    }
 
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -1051,7 +1218,6 @@
 
     function getRangeByPeriod(period, customDesdeStr = "", customHastaStr = "") {
       const hoyInicio = startOfToday();
-      const hoyFin = hoyInicio + 24 * 60 * 60 * 1000 - 1;
 
       if (period === "hoy") {
         return { desde: hoyInicio, hasta: Infinity };
@@ -1069,12 +1235,8 @@
         return { desde: d.getTime(), hasta: Infinity };
       }
       if (period === "rango") {
-        const desde = customDesdeStr
-          ? new Date(`${customDesdeStr}T00:00:00`).getTime()
-          : 0;
-        const hasta = customHastaStr
-          ? new Date(`${customHastaStr}T23:59:59.999`).getTime()
-          : Infinity;
+        const desde = customDesdeStr ? new Date(`${customDesdeStr}T00:00:00`).getTime() : 0;
+        const hasta = customHastaStr ? new Date(`${customHastaStr}T23:59:59.999`).getTime() : Infinity;
         return {
           desde: Number.isNaN(desde) ? 0 : desde,
           hasta: Number.isNaN(hasta) ? Infinity : hasta
@@ -1086,7 +1248,14 @@
     async function cargarConfig() {
       const saved = await getItem("config", CONFIG_ID);
       if (saved) {
-        appConfig = { ...appConfig, ...saved };
+        appConfig = {
+          ...appConfig,
+          ...saved,
+          pctPorCategoriaVenta: {
+            ...appConfig.pctPorCategoriaVenta,
+            ...(saved.pctPorCategoriaVenta || {})
+          }
+        };
       }
       aplicarConfigAUI();
     }
@@ -1099,6 +1268,12 @@
       document.getElementById("cfgMoneda").value = appConfig.moneda || "COP";
       document.getElementById("cfgDefaultPago").value = appConfig.defaultPago || "contado";
       document.getElementById("cfgConfirmarReset").checked = appConfig.confirmarReset !== false;
+
+      document.getElementById("cfgGananciaGeneral").value = appConfig.gananciaGeneral ?? 25;
+      document.getElementById("cfgGananciaGeneralCat").value = getPctGananciaVenta("venta_general");
+      document.getElementById("cfgGananciaBebidas").value = getPctGananciaVenta("gaseosas_alcohol");
+      document.getElementById("cfgGananciaMedicamentos").value = getPctGananciaVenta("medicamentos");
+
       setTipoPago(appConfig.defaultPago || "contado");
     }
 
@@ -1192,20 +1367,28 @@
 
     function construirMovimientos(ventas, abonos, egresos, mapaClientes) {
       return [
-        ...ventas.map((v) => ({
-          ...v,
-          kind: v.tipoPago === "fiado" ? "fiado" : "contado",
-          title:
-            v.tipoPago === "fiado"
-              ? `Venta fiada · ${mapaClientes[v.clienteId] || "Cliente"}`
-              : "Venta de contado",
-          badge: v.tipoPago === "fiado" ? "FIADO" : "CONTADO",
-          badgeClass: v.tipoPago === "fiado" ? "badge-fiado" : "badge-contado",
-          amountClass: v.tipoPago === "fiado" ? "amount-warn" : "amount-pos",
-          sign: "+"
-        })),
+        ...ventas.map((v) => {
+          const catId = v.categoriaId || "venta_general";
+          const catNombre = getNombreCategoriaVenta(catId);
+          return {
+            ...v,
+            categoriaId: catId,
+            categoriaNombre: catNombre,
+            kind: v.tipoPago === "fiado" ? "fiado" : "contado",
+            title:
+              v.tipoPago === "fiado"
+                ? `Venta fiada · ${mapaClientes[v.clienteId] || "Cliente"}`
+                : "Venta de contado",
+            badge: v.tipoPago === "fiado" ? "FIADO" : "CONTADO",
+            badgeClass: v.tipoPago === "fiado" ? "badge-fiado" : "badge-contado",
+            amountClass: v.tipoPago === "fiado" ? "amount-warn" : "amount-pos",
+            sign: "+"
+          };
+        }),
         ...abonos.map((a) => ({
           ...a,
+          categoriaId: "abono_cartera",
+          categoriaNombre: "Abono de cartera",
           kind: "abono",
           title: `Abono · ${mapaClientes[a.clienteId] || "Cliente"}`,
           badge: "ABONO",
@@ -1213,19 +1396,26 @@
           amountClass: "amount-pos",
           sign: "+"
         })),
-        ...egresos.map((e) => ({
-          ...e,
-          kind: "gasto",
-          title: e.concepto || "Gasto",
-          badge: "GASTO",
-          badgeClass: "badge-egreso",
-          amountClass: "amount-neg",
-          sign: "-"
-        }))
+        ...egresos.map((e) => {
+          const catId = e.categoriaId || "operacion_varios";
+          const catNombre = getNombreCategoriaGasto(catId);
+          return {
+            ...e,
+            categoriaId: catId,
+            categoriaNombre: catNombre,
+            kind: "gasto",
+            title: e.concepto || "Gasto",
+            badge: "GASTO",
+            badgeClass: "badge-egreso",
+            amountClass: "amount-neg",
+            sign: "-"
+          };
+        })
       ].sort((a, b) => b.createdAt - a.createdAt);
     }
 
     function resumirMovimientos(movimientos) {
+      const ventasMovs = movimientos.filter((m) => m.kind === "contado" || m.kind === "fiado");
       const contado = movimientos
         .filter((m) => m.kind === "contado")
         .reduce((acc, m) => acc + Number(m.valor || 0), 0);
@@ -1238,8 +1428,12 @@
       const egresosSum = movimientos
         .filter((m) => m.kind === "gasto")
         .reduce((acc, m) => acc + Number(m.valor || 0), 0);
+      const gananciaEstimada = ventasMovs.reduce(
+        (acc, v) => acc + calcularGananciaVentaItem(v),
+        0
+      );
       const neto = contado + abonosSum - egresosSum;
-      return { contado, fiado, abonos: abonosSum, egresos: egresosSum, neto };
+      return { contado, fiado, abonos: abonosSum, egresos: egresosSum, neto, gananciaEstimada };
     }
 
     function renderListaMovimientos(containerEl, movimientos, usarSoloHora = false, vacioTexto = "Sin movimientos.") {
@@ -1253,7 +1447,7 @@
         <div class="list-item">
           <div>
             <div><strong>${m.title}</strong><span class="badge ${m.badgeClass}">${m.badge}</span></div>
-            <div class="meta">${usarSoloHora ? formatHora(m.createdAt) : formatFechaHora(m.createdAt)}</div>
+            <div class="meta">${m.categoriaNombre} · ${usarSoloHora ? formatHora(m.createdAt) : formatFechaHora(m.createdAt)}</div>
           </div>
           <div class="${m.amountClass}">${m.sign}${money(m.valor)}</div>
         </div>
@@ -1262,42 +1456,95 @@
         .join("");
     }
 
-    function renderEstadisticas(ventas, abonos, clientesConSaldo) {
-      const totalContado = ventas
+    function renderEstadisticas(ventas, abonos, egresos, clientesConSaldo) {
+      const periodo = document.getElementById("filtroStatsPeriodo").value;
+      const catFiltro = document.getElementById("filtroStatsCategoria").value;
+      const rango = getRangeByPeriod(periodo);
+
+      const ventasPeriodo = ventas.filter(
+        (v) => v.createdAt >= rango.desde && v.createdAt <= rango.hasta
+      );
+      const abonosPeriodo = abonos.filter(
+        (a) => a.createdAt >= rango.desde && a.createdAt <= rango.hasta
+      );
+      const egresosPeriodo = egresos.filter(
+        (e) => e.createdAt >= rango.desde && e.createdAt <= rango.hasta
+      );
+
+      const ventasFiltradas =
+        catFiltro === "todas"
+          ? ventasPeriodo
+          : ventasPeriodo.filter((v) => (v.categoriaId || "venta_general") === catFiltro);
+
+      const totalContado = ventasFiltradas
         .filter((v) => v.tipoPago === "contado")
         .reduce((acc, v) => acc + Number(v.valor || 0), 0);
-      const totalFiado = ventas
+      const totalFiado = ventasFiltradas
         .filter((v) => v.tipoPago === "fiado")
         .reduce((acc, v) => acc + Number(v.valor || 0), 0);
       const totalVentas = totalContado + totalFiado;
 
+      const gananciaBruta = ventasFiltradas.reduce(
+        (acc, v) => acc + calcularGananciaVentaItem(v),
+        0
+      );
+      const totalGastos = egresosPeriodo.reduce((acc, e) => acc + Number(e.valor || 0), 0);
+      const gananciaNeta = gananciaBruta - totalGastos;
+
+      document.getElementById("statsTotalVentas").textContent = money(totalVentas);
+      document.getElementById("statsGananciaBruta").textContent = money(gananciaBruta);
+      document.getElementById("statsTotalGastos").textContent = money(totalGastos);
+      document.getElementById("statsGananciaNeta").textContent = money(gananciaNeta);
+
+      // Desglose por las categorías de venta
+      const desgloseEl = document.getElementById("desgloseCategoriasStats");
+      desgloseEl.innerHTML = CATEGORIAS_VENTA.map((cat) => {
+        const itemsCat = ventasPeriodo.filter(
+          (v) => (v.categoriaId || "venta_general") === cat.id
+        );
+        const sumaCat = itemsCat.reduce((acc, v) => acc + Number(v.valor || 0), 0);
+        const pct = getPctGananciaVenta(cat.id);
+        const ganCat = (sumaCat * pct) / 100;
+        return `
+          <div class="list-item">
+            <div>
+              <div><strong>${cat.nombre}</strong></div>
+              <div class="meta">Margen: ${pct}% · Ganancia est.: ${money(ganCat)}</div>
+            </div>
+            <div class="amount-pos">${money(sumaCat)}</div>
+          </div>
+        `;
+      }).join("");
+
+      // Barra Contado vs Fiado
       const pctContado = totalVentas > 0 ? Math.round((totalContado / totalVentas) * 100) : 50;
       const pctFiado = totalVentas > 0 ? 100 - pctContado : 50;
-
       document.getElementById("barraContadoPct").style.width = `${pctContado}%`;
       document.getElementById("barraFiadoPct").style.width = `${pctFiado}%`;
       document.getElementById("textoContadoPct").textContent = `Contado: ${pctContado}% (${money(totalContado)})`;
       document.getElementById("textoFiadoPct").textContent = `Fiado: ${pctFiado}% (${money(totalFiado)})`;
 
-      // Últimos 7 días
+      // Últimos 7 días (respetando categoría de venta si se eligió una)
       const hoyInicio = startOfToday();
       const dias = [];
       for (let i = 6; i >= 0; i--) {
         const inicioDia = hoyInicio - i * 24 * 60 * 60 * 1000;
         const finDia = inicioDia + 24 * 60 * 60 * 1000 - 1;
-        const sumaDia =
-          ventas
-            .filter((v) => v.createdAt >= inicioDia && v.createdAt <= finDia)
-            .reduce((acc, v) => acc + Number(v.valor || 0), 0) +
-          abonos
-            .filter((a) => a.createdAt >= inicioDia && a.createdAt <= finDia)
-            .reduce((acc, a) => acc + Number(a.valor || 0), 0);
+        const sumaVentasDia = ventasFiltradas
+          .filter((v) => v.createdAt >= inicioDia && v.createdAt <= finDia)
+          .reduce((acc, v) => acc + Number(v.valor || 0), 0);
+        const sumaAbonosDia =
+          catFiltro === "todas"
+            ? abonosPeriodo
+                .filter((a) => a.createdAt >= inicioDia && a.createdAt <= finDia)
+                .reduce((acc, a) => acc + Number(a.valor || 0), 0)
+            : 0;
 
         const labelDia = new Date(inicioDia).toLocaleDateString("es-CO", {
           weekday: "short",
           day: "2-digit"
         });
-        dias.push({ label: labelDia, total: sumaDia });
+        dias.push({ label: labelDia, total: sumaVentasDia + sumaAbonosDia });
       }
 
       const maxDia = Math.max(...dias.map((d) => d.total), 1);
@@ -1372,9 +1619,10 @@
         "Aún no hay movimientos registrados hoy."
       );
 
-      // 2. BALANCE (con filtros de periodo, rango de fechas y tipo)
+      // 2. BALANCE
       const balPeriodo = document.getElementById("filtroBalance").value;
       const balTipo = document.getElementById("filtroTipoBalance").value;
+      const balCat = document.getElementById("filtroCategoriaBalance").value;
       const desdeStr = document.getElementById("fechaDesdeBalance").value;
       const hastaStr = document.getElementById("fechaHastaBalance").value;
 
@@ -1384,18 +1632,23 @@
       const movsPeriodoBal = todosMovs.filter(
         (m) => m.createdAt >= rangoBal.desde && m.createdAt <= rangoBal.hasta
       );
-      const resBal = resumirMovimientos(movsPeriodoBal);
+      const movsCatBal =
+        balCat === "todas"
+          ? movsPeriodoBal
+          : movsPeriodoBal.filter((m) => m.categoriaId === balCat);
 
+      const resBal = resumirMovimientos(movsCatBal);
       document.getElementById("balContado").textContent = money(resBal.contado);
       document.getElementById("balFiado").textContent = money(resBal.fiado);
       document.getElementById("balAbonos").textContent = money(resBal.abonos);
       document.getElementById("balEgresos").textContent = money(resBal.egresos);
       document.getElementById("balNeto").textContent = money(resBal.neto);
+      document.getElementById("balGanancia").textContent = money(resBal.gananciaEstimada);
 
       const movsFiltradosBal =
         balTipo === "todos"
-          ? movsPeriodoBal
-          : movsPeriodoBal.filter((m) => m.kind === balTipo);
+          ? movsCatBal
+          : movsCatBal.filter((m) => m.kind === balTipo);
 
       renderListaMovimientos(
         document.getElementById("listaBalanceMovs"),
@@ -1427,13 +1680,17 @@
             .join("");
 
       // 4. GESTIÓN -> ESTADÍSTICAS
-      renderEstadisticas(ventas, abonos, clientesConSaldo);
+      renderEstadisticas(ventas, abonos, egresos, clientesConSaldo);
 
       // 4. GESTIÓN -> REPORTES
       const repPeriodo = document.getElementById("filtroReporte").value;
+      const repCat = document.getElementById("filtroCategoriaReporte").value;
       const rangoRep = getRangeByPeriod(repPeriodo);
       const movsRep = todosMovs.filter(
-        (m) => m.createdAt >= rangoRep.desde && m.createdAt <= rangoRep.hasta
+        (m) =>
+          m.createdAt >= rangoRep.desde &&
+          m.createdAt <= rangoRep.hasta &&
+          (repCat === "todas" || m.categoriaId === repCat)
       );
       const resRep = resumirMovimientos(movsRep);
       document.getElementById("repContado").textContent = money(resRep.contado);
@@ -1565,6 +1822,7 @@
 
     document.getElementById("formVenta").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const categoriaId = document.getElementById("ventaCategoria").value || "venta_general";
       const valor = Number(document.getElementById("ventaValor").value);
       if (!valor || valor <= 0) {
         showToast("Ingresa un valor válido");
@@ -1582,6 +1840,7 @@
 
       await putItem("ventas", {
         ...createRecordBase(),
+        categoriaId,
         valor,
         tipoPago: tipoPagoActual,
         clienteId
@@ -1592,8 +1851,8 @@
       cerrarPaneles();
       showToast(
         tipoPagoActual === "fiado"
-          ? `Venta fiada de ${money(valor)} registrada`
-          : `Venta de contado de ${money(valor)} registrada`
+          ? `Venta fiada (${getNombreCategoriaVenta(categoriaId)}) registrada`
+          : `Venta de contado (${getNombreCategoriaVenta(categoriaId)}) registrada`
       );
       await renderTodo();
     });
@@ -1660,6 +1919,7 @@
 
     document.getElementById("formEgreso").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const categoriaId = document.getElementById("egresoCategoria").value || "operacion_varios";
       const concepto = document.getElementById("egresoConcepto").value.trim();
       const valor = Number(document.getElementById("egresoValor").value);
       if (!concepto) {
@@ -1673,6 +1933,7 @@
 
       await putItem("egresos", {
         ...createRecordBase(),
+        categoriaId,
         concepto,
         valor
       });
@@ -1680,26 +1941,43 @@
       document.getElementById("egresoConcepto").value = "";
       document.getElementById("egresoValor").value = "";
       cerrarPaneles();
-      showToast(`Gasto de ${money(valor)} registrado`);
+      showToast(`Gasto (${getNombreCategoriaGasto(categoriaId)}) registrado`);
       await renderTodo();
     });
 
     document.getElementById("formConfig").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const ganGen = Math.max(0, Math.min(100, Number(document.getElementById("cfgGananciaGeneral").value) || 0));
       appConfig = {
         id: CONFIG_ID,
         nombreTienda: document.getElementById("cfgNombreTienda").value.trim() || "Tienda La Nueva",
         moneda: document.getElementById("cfgMoneda").value,
         defaultPago: document.getElementById("cfgDefaultPago").value,
-        confirmarReset: document.getElementById("cfgConfirmarReset").checked
+        confirmarReset: document.getElementById("cfgConfirmarReset").checked,
+        gananciaGeneral: ganGen,
+        pctPorCategoriaVenta: {
+          venta_general: Math.max(0, Math.min(100, Number(document.getElementById("cfgGananciaGeneralCat").value) || 0)),
+          gaseosas_alcohol: Math.max(0, Math.min(100, Number(document.getElementById("cfgGananciaBebidas").value) || 0)),
+          medicamentos: Math.max(0, Math.min(100, Number(document.getElementById("cfgGananciaMedicamentos").value) || 0))
+        }
       };
       await putItem("config", appConfig);
       aplicarConfigAUI();
-      showToast("Configuración guardada");
+      showToast("Configuración y porcentajes guardados");
       await renderTodo();
     });
 
-    for (const id of ["filtroBalance", "filtroTipoBalance", "fechaDesdeBalance", "fechaHastaBalance", "filtroReporte"]) {
+    for (const id of [
+      "filtroBalance",
+      "filtroTipoBalance",
+      "filtroCategoriaBalance",
+      "fechaDesdeBalance",
+      "fechaHastaBalance",
+      "filtroStatsPeriodo",
+      "filtroStatsCategoria",
+      "filtroReporte",
+      "filtroCategoriaReporte"
+    ]) {
       document.getElementById(id).addEventListener("change", renderTodo);
     }
 
@@ -1746,7 +2024,15 @@
           }
         }
         if (parsed.config) {
-          appConfig = { ...appConfig, ...parsed.config, id: CONFIG_ID };
+          appConfig = {
+            ...appConfig,
+            ...parsed.config,
+            id: CONFIG_ID,
+            pctPorCategoriaVenta: {
+              ...appConfig.pctPorCategoriaVenta,
+              ...(parsed.config.pctPorCategoriaVenta || {})
+            }
+          };
           await putItem("config", appConfig);
           aplicarConfigAUI();
         }
@@ -1768,6 +2054,7 @@
     });
 
     (async function init() {
+      poblarSelectoresCategorias();
       db = await openDB();
       await cargarConfig();
       await renderTodo();
