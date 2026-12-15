@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tienda La Nueva — Gestión</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --text: #16181d;
+      --muted: #666c7a;
+      --primary: #1b6ef3;
+      --primary-soft: #e8f0fe;
+      --success: #137333;
+      --success-soft: #e6f4ea;
+      --warning: #b06000;
+      --warning-soft: #fef7e0;
+      --danger: #c5221f;
+      --danger-soft: #fce8e6;
+      --border: #e2e6ee;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .status-pill {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--success-soft);
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .card h2, .card h3 {
+      margin: 0 0 10px 0;
+      font-size: 1rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+
+    .stat .label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat .value {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .sub-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+
+    .sub-tab-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 6px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .sub-tab-btn.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+
+    input, select, button {
+      font-family: inherit;
+      font-size: 1rem;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .pay-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .pay-option {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 11px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pay-option.active-contado {
+      border-color: var(--success);
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .pay-option.active-fiado {
+      border-color: var(--warning);
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .btn-sm {
+      width: auto;
+      padding: 7px 11px;
+      font-size: 0.84rem;
+      border-radius: 8px;
+    }
+
+    .row-flex {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .row-flex > input, .row-flex > select {
+      margin-bottom: 0;
+    }
+
+    .list-item {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .list-item:last-child {
+      border-bottom: none;
+    }
+
+    .meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 6px;
+    }
+
+    .badge-contado {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .badge-fiado {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .badge-abono {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .badge-egreso {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .amount-pos {
+      font-weight: 700;
+      color: var(--success);
+      white-space: nowrap;
+    }
+
+    .amount-warn {
+      font-weight: 700;
+      color: var(--warning);
+      white-space: nowrap;
+    }
+
+    .amount-neg {
+      font-weight: 700;
+      color: var(--danger);
+      white-space: nowrap;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 18px 8px;
+      font-size: 0.9rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #16181d;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 50;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 30;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Tienda La Nueva</h1>
+    <span class="status-pill" id="pendingSyncBadge">Local (IndexedDB)</span>
+  </header>
+
+  <main>
+    <!-- INICIO -->
+    <section id="view-inicio" class="view active">
+      <div class="grid-2" style="margin-bottom: 10px;">
+        <div class="stat">
+          <div class="label">Ventas contado (Hoy)</div>
+          <div class="value amount-pos" id="hoyContado">$0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Ventas fiadas (Hoy)</div>
+          <div class="value amount-warn" id="hoyFiado">$0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Egresos (Hoy)</div>
+          <div class="value amount-neg" id="hoyEgreso">$0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Total por cobrar</div>
+          <div class="value" id="totalPorCobrar">$0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Movimientos de hoy</h3>
+        <div id="listaHoy"></div>
+      </div>
+    </section>
+
+    <!-- REGISTRO -->
+    <section id="view-registro" class="view">
+      <div class="sub-tabs">
+        <button class="sub-tab-btn active" data-subtab="venta">Venta</button>
+        <button class="sub-tab-btn" data-subtab="abono">Abono</button>
+        <button class="sub-tab-btn" data-subtab="egreso">Egreso</button>
+      </div>
+
+      <!-- FORMULARIO VENTA -->
+      <div id="subtab-venta" class="card">
+        <h2>Registrar venta</h2>
+        <form id="formVenta">
+          <label for="ventaValor">Valor de la venta</label>
+          <input type="number" id="ventaValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 15000" required />
+
+          <label>Tipo de pago</label>
+          <div class="pay-toggle">
+            <button type="button" class="pay-option active-contado" id="btnContado">Contado</button>
+            <button type="button" class="pay-option" id="btnFiado">Fiado</button>
+          </div>
+
+          <div id="bloqueClienteVenta" class="hidden">
+            <label for="ventaCliente">Cliente (obligatorio para fiado)</label>
+            <div class="row-flex" style="margin-bottom: 12px;">
+              <select id="ventaCliente">
+                <option value="">Selecciona un cliente...</option>
+              </select>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnNuevoClienteRapido">+ Nuevo</button>
+            </div>
+
+            <div id="cajaNuevoCliente" class="hidden" style="background: var(--bg); padding: 10px; border-radius: 10px; margin-bottom: 12px;">
+              <label for="nuevoClienteNombre">Nombre del cliente</label>
+              <div class="row-flex">
+                <input type="text" id="nuevoClienteNombre" placeholder="Ej. Doña Marta" />
+                <button type="button" class="btn btn-primary btn-sm" id="btnGuardarClienteRapido">Guardar</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary">Guardar venta</button>
+        </form>
+      </div>
+
+      <!-- FORMULARIO ABONO -->
+      <div id="subtab-abono" class="card hidden">
+        <h2>Registrar abono a deuda</h2>
+        <form id="formAbono">
+          <label for="abonoCliente">Cliente con saldo pendiente</label>
+          <select id="abonoCliente" required>
+            <option value="">Selecciona un cliente...</option>
+          </select>
+
+          <div class="meta" id="abonoSaldoInfo" style="margin-top: -6px; margin-bottom: 12px;"></div>
+
+          <label for="abonoValor">Valor del abono</label>
+          <input type="number" id="abonoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 5000" required />
+
+          <button type="submit" class="btn btn-primary">Registrar abono</button>
+        </form>
+      </div>
+
+      <!-- FORMULARIO EGRESO -->
+      <div id="subtab-egreso" class="card hidden">
+        <h2>Registrar egreso</h2>
+        <form id="formEgreso">
+          <label for="egresoConcepto">Concepto / motivo</label>
+          <input type="text" id="egresoConcepto" placeholder="Ej. Compra de hielo, aseo, servicio" required />
+
+          <label for="egresoValor">Valor del egreso</label>
+          <input type="number" id="egresoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 12000" required />
+
+          <button type="submit" class="btn btn-primary">Guardar egreso</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- DEUDAS -->
+    <section id="view-deudas" class="view">
+      <div class="card">
+        <h2>Clientes por cobrar</h2>
+        <div id="listaDeudas"></div>
+      </div>
+
+      <div class="card">
+        <h3>Agregar cliente</h3>
+        <form id="formCliente" class="row-flex">
+          <input type="text" id="clienteNombre" placeholder="Nombre completo o apodo" required />
+          <button type="submit" class="btn btn-primary btn-sm">Agregar</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- REPORTES -->
+    <section id="view-reportes" class="view">
+      <div class="card">
+        <h2>Resumen por periodo</h2>
+        <label for="filtroPeriodo">Rango</label>
+        <select id="filtroPeriodo">
+          <option value="hoy">Hoy</option>
+          <option value="semana">Últimos 7 días</option>
+          <option value="mes">Este mes</option>
+          <option value="todo">Todo el historial</option>
+        </select>
+
+        <div class="grid-2" style="margin-bottom: 10px;">
+          <div class="stat">
+            <div class="label">Contado</div>
+            <div class="value amount-pos" id="repContado">$0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Fiado</div>
+            <div class="value amount-warn" id="repFiado">$0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Abonos recibidos</div>
+            <div class="value" id="repAbonos">$0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Egresos</div>
+            <div class="value amount-neg" id="repEgresos">$0</div>
+          </div>
+        </div>
+
+        <div class="stat" style="margin-bottom: 12px;">
+          <div class="label">Efectivo / caja neta (Contado + Abonos − Egresos)</div>
+          <div class="value" id="repBalance">$0</div>
+        </div>
+
+        <div id="listaReporte"></div>
+      </div>
+
+      <div class="card">
+        <h3>Respaldo y datos locales</h3>
+        <div class="grid-2" style="margin-bottom: 10px;">
+          <button type="button" class="btn btn-secondary" id="btnExportar">Exportar JSON</button>
+          <button type="button" class="btn btn-secondary" id="btnImportarTrigger">Importar JSON</button>
+        </div>
+        <input type="file" id="inputImportar" accept="application/json,.json" class="hidden" />
+        <button type="button" class="btn btn-danger" id="btnResetTodo">Borrar datos locales</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="inicio">
+      <span>Inicio</span>
+    </button>
+    <button class="nav-btn" data-view="registro">
+      <span>Registro</span>
+    </button>
+    <button class="nav-btn" data-view="deudas">
+      <span>Deudas</span>
+    </button>
+    <button class="nav-btn" data-view="reportes">
+      <span>Reportes</span>
+    </button>
+  </nav>
+
+  <script>
+    const DB_NAME = "TiendaLaNuevaDB";
+    const DB_VERSION = 1;
+    const STORES = ["clientes", "ventas", "abonos", "egresos"];
+
+    let db = null;
+    let tipoPagoActual = "contado";
+
+    const money = (num) =>
+      new Intl.NumberFormat("es-CO", {
+        style: "currency",
+        currency: "COP",
+        maximumFractionDigits: 0
+      }).format(Number(num || 0));
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          for (const storeName of STORES) {
+            if (!database.objectStoreNames.contains(storeName)) {
+              database.createObjectStore(storeName, { keyPath: "id" });
+            }
+          }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function putItem(storeName, item) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        tx.objectStore(storeName).put(item);
+        tx.oncomplete = () => resolve(item);
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function getAllItems(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readonly");
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function clearAllStores() {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORES, "readwrite");
+        for (const storeName of STORES) {
+          tx.objectStore(storeName).clear();
+        }
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function createRecordBase() {
+      const id =
+        typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      return {
+        id,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        sincronizado: false // Listo para conectar sincronización en la nube (Fase 2)
+      };
+    }
+
+    function startOfToday() {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      return d.getTime();
+    }
+
+    function startOfPeriod(period) {
+      const now = Date.now();
+      if (period === "hoy") return startOfToday();
+      if (period === "semana") return now - 7 * 24 * 60 * 60 * 1000;
+      if (period === "mes") {
+        const d = new Date();
+        d.setDate(1);
+        d.setHours(0, 0, 0, 0);
+        return d.getTime();
+      }
+      return 0;
+    }
+
+    async function calcularSaldosClientes() {
+      const [clientes, ventas, abonos] = await Promise.all([
+        getAllItems("clientes"),
+        getAllItems("ventas"),
+        getAllItems("abonos")
+      ]);
+
+      const deudaPorCliente = {};
+      for (const c of clientes) {
+        deudaPorCliente[c.id] = 0;
+      }
+      for (const v of ventas) {
+        if (v.tipoPago === "fiado" && v.clienteId) {
+          deudaPorCliente[v.clienteId] = (deudaPorCliente[v.clienteId] || 0) + Number(v.valor || 0);
+        }
+      }
+      for (const a of abonos) {
+        if (a.clienteId) {
+          deudaPorCliente[a.clienteId] = (deudaPorCliente[a.clienteId] || 0) - Number(a.valor || 0);
+        }
+      }
+
+      return clientes
+        .map((c) => ({
+          ...c,
+          saldo: Math.max(0, deudaPorCliente[c.id] || 0)
+        }))
+        .sort((a, b) => b.saldo - a.saldo || a.nombre.localeCompare(b.nombre));
+    }
+
+    async function refrescarSelectoresClientes() {
+      const clientesConSaldo = await calcularSaldosClientes();
+
+      const selVenta = document.getElementById("ventaCliente");
+      const currentVenta = selVenta.value;
+      selVenta.innerHTML = `<option value="">Selecciona un cliente...</option>`;
+      for (const c of clientesConSaldo) {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = c.saldo > 0 ? `${c.nombre} (Debe ${money(c.saldo)})` : c.nombre;
+        selVenta.appendChild(opt);
+      }
+      if (currentVenta) selVenta.value = currentVenta;
+
+      const selAbono = document.getElementById("abonoCliente");
+      const currentAbono = selAbono.value;
+      const deudores = clientesConSaldo.filter((c) => c.saldo > 0);
+      selAbono.innerHTML = `<option value="">Selecciona un cliente...</option>`;
+      for (const c of deudores) {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = `${c.nombre} — Debe ${money(c.saldo)}`;
+        selAbono.appendChild(opt);
+      }
+      if (currentAbono && deudores.some((d) => d.id === currentAbono)) {
+        selAbono.value = currentAbono;
+      }
+      actualizarInfoAbono();
+    }
+
+    async function actualizarInfoAbono() {
+      const clienteId = document.getElementById("abonoCliente").value;
+      const infoEl = document.getElementById("abonoSaldoInfo");
+      if (!clienteId) {
+        infoEl.textContent = "";
+        return;
+      }
+      const clientes = await calcularSaldosClientes();
+      const found = clientes.find((c) => c.id === clienteId);
+      infoEl.textContent = found ? `Saldo pendiente actual: ${money(found.saldo)}` : "";
+    }
+
+    function formatHora(ts) {
+      return new Date(ts).toLocaleTimeString("es-CO", {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function formatFechaHora(ts) {
+      return new Date(ts).toLocaleString("es-CO", {
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    async function renderTodo() {
+      const [clientes, ventas, abonos, egresos] = await Promise.all([
+        getAllItems("clientes"),
+        getAllItems("ventas"),
+        getAllItems("abonos"),
+        getAllItems("egresos")
+      ]);
+
+      const mapaClientes = Object.fromEntries(clientes.map((c) => [c.id, c.nombre]));
+      const clientesConSaldo = await calcularSaldosClientes();
+
+      // Pendientes de sincronizar (preparado para Fase 2)
+      const pendientes = [...clientes, ...ventas, ...abonos, ...egresos].filter(
+        (x) => x.sincronizado === false
+      ).length;
+      document.getElementById("pendingSyncBadge").textContent =
+        pendientes > 0 ? `Local · ${pendientes} sin nube` : "Local al día";
+
+      // INICIO (Hoy)
+      const hoyStart = startOfToday();
+      const ventasHoy = ventas.filter((v) => v.createdAt >= hoyStart);
+      const abonosHoy = abonos.filter((a) => a.createdAt >= hoyStart);
+      const egresosHoy = egresos.filter((e) => e.createdAt >= hoyStart);
+
+      const sumContadoHoy = ventasHoy
+        .filter((v) => v.tipoPago === "contado")
+        .reduce((acc, v) => acc + Number(v.valor || 0), 0);
+      const sumFiadoHoy = ventasHoy
+        .filter((v) => v.tipoPago === "fiado")
+        .reduce((acc, v) => acc + Number(v.valor || 0), 0);
+      const sumEgresoHoy = egresosHoy.reduce((acc, e) => acc + Number(e.valor || 0), 0);
+      const totalPorCobrar = clientesConSaldo.reduce((acc, c) => acc + c.saldo, 0);
+
+      document.getElementById("hoyContado").textContent = money(sumContadoHoy);
+      document.getElementById("hoyFiado").textContent = money(sumFiadoHoy);
+      document.getElementById("hoyEgreso").textContent = money(sumEgresoHoy);
+      document.getElementById("totalPorCobrar").textContent = money(totalPorCobrar);
+
+      const movsHoy = [
+        ...ventasHoy.map((v) => ({
+          ...v,
+          kind: "venta",
+          title:
+            v.tipoPago === "fiado"
+              ? `Venta fiada · ${mapaClientes[v.clienteId] || "Cliente"}`
+              : "Venta de contado",
+          badge: v.tipoPago === "fiado" ? "FIADO" : "CONTADO",
+          badgeClass: v.tipoPago === "fiado" ? "badge-fiado" : "badge-contado",
+          amountClass: v.tipoPago === "fiado" ? "amount-warn" : "amount-pos",
+          sign: "+"
+        })),
+        ...abonosHoy.map((a) => ({
+          ...a,
+          kind: "abono",
+          title: `Abono · ${mapaClientes[a.clienteId] || "Cliente"}`,
+          badge: "ABONO",
+          badgeClass: "badge-abono",
+          amountClass: "amount-pos",
+          sign: "+"
+        })),
+        ...egresosHoy.map((e) => ({
+          ...e,
+          kind: "egreso",
+          title: e.concepto || "Egreso",
+          badge: "EGRESO",
+          badgeClass: "badge-egreso",
+          amountClass: "amount-neg",
+          sign: "-"
+        }))
+      ].sort((a, b) => b.createdAt - a.createdAt);
+
+      const listaHoyEl = document.getElementById("listaHoy");
+      if (!movsHoy.length) {
+        listaHoyEl.innerHTML = `<div class="empty">Aún no hay movimientos registrados hoy.</div>`;
+      } else {
+        listaHoyEl.innerHTML = movsHoy
+          .map(
+            (m) => `
+          <div class="list-item">
+            <div>
+              <div><strong>${m.title}</strong><span class="badge ${m.badgeClass}">${m.badge}</span></div>
+              <div class="meta">${formatHora(m.createdAt)}</div>
+            </div>
+            <div class="${m.amountClass}">${m.sign}${money(m.valor)}</div>
+          </div>
+        `
+          )
+          .join("");
+      }
+
+      // DEUDAS
+      const listaDeudasEl = document.getElementById("listaDeudas");
+      const deudores = clientesConSaldo.filter((c) => c.saldo > 0);
+      if (!deudores.length) {
+        listaDeudasEl.innerHTML = `<div class="empty">No hay clientes con saldo pendiente.</div>`;
+      } else {
+        listaDeudasEl.innerHTML = deudores
+          .map(
+            (c) => `
+          <div class="list-item">
+            <div>
+              <div><strong>${c.nombre}</strong></div>
+              <div class="meta">Saldo por cobrar</div>
+            </div>
+            <div class="row-flex">
+              <span class="amount-warn">${money(c.saldo)}</span>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="irAAbonar('${c.id}')">Abonar</button>
+            </div>
+          </div>
+        `
+          )
+          .join("");
+      }
+
+      // REPORTES
+      const periodo = document.getElementById("filtroPeriodo").value;
+      const desde = startOfPeriod(periodo);
+
+      const vPeriodo = ventas.filter((v) => v.createdAt >= desde);
+      const aPeriodo = abonos.filter((a) => a.createdAt >= desde);
+      const ePeriodo = egresos.filter((e) => e.createdAt >= desde);
+
+      const repContado = vPeriodo
+        .filter((v) => v.tipoPago === "contado")
+        .reduce((acc, v) => acc + Number(v.valor || 0), 0);
+      const repFiado = vPeriodo
+        .filter((v) => v.tipoPago === "fiado")
+        .reduce((acc, v) => acc + Number(v.valor || 0), 0);
+      const repAbonos = aPeriodo.reduce((acc, a) => acc + Number(a.valor || 0), 0);
+      const repEgresos = ePeriodo.reduce((acc, e) => acc + Number(e.valor || 0), 0);
+      const repBalance = repContado + repAbonos - repEgresos;
+
+      document.getElementById("repContado").textContent = money(repContado);
+      document.getElementById("repFiado").textContent = money(repFiado);
+      document.getElementById("repAbonos").textContent = money(repAbonos);
+      document.getElementById("repEgresos").textContent = money(repEgresos);
+      document.getElementById("repBalance").textContent = money(repBalance);
+
+      const movsPeriodo = [
+        ...vPeriodo.map((v) => ({
+          ...v,
+          title:
+            v.tipoPago === "fiado"
+              ? `Venta fiada · ${mapaClientes[v.clienteId] || "Cliente"}`
+              : "Venta de contado",
+          badge: v.tipoPago === "fiado" ? "FIADO" : "CONTADO",
+          badgeClass: v.tipoPago === "fiado" ? "badge-fiado" : "badge-contado",
+          amountClass: v.tipoPago === "fiado" ? "amount-warn" : "amount-pos",
+          sign: "+"
+        })),
+        ...aPeriodo.map((a) => ({
+          ...a,
+          title: `Abono · ${mapaClientes[a.clienteId] || "Cliente"}`,
+          badge: "ABONO",
+          badgeClass: "badge-abono",
+          amountClass: "amount-pos",
+          sign: "+"
+        })),
+        ...ePeriodo.map((e) => ({
+          ...e,
+          title: e.concepto || "Egreso",
+          badge: "EGRESO",
+          badgeClass: "badge-egreso",
+          amountClass: "amount-neg",
+          sign: "-"
+        }))
+      ].sort((a, b) => b.createdAt - a.createdAt);
+
+      const listaReporteEl = document.getElementById("listaReporte");
+      if (!movsPeriodo.length) {
+        listaReporteEl.innerHTML = `<div class="empty">Sin movimientos en este periodo.</div>`;
+      } else {
+        listaReporteEl.innerHTML = movsPeriodo
+          .map(
+            (m) => `
+          <div class="list-item">
+            <div>
+              <div><strong>${m.title}</strong><span class="badge ${m.badgeClass}">${m.badge}</span></div>
+              <div class="meta">${formatFechaHora(m.createdAt)}</div>
+            </div>
+            <div class="${m.amountClass}">${m.sign}${money(m.valor)}</div>
+          </div>
+        `
+          )
+          .join("");
+      }
+
+      await refrescarSelectoresClientes();
+    }
+
+    // Navegación principal
+    function cambiarVista(viewName) {
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      document.getElementById(`view-${viewName}`).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.view === viewName);
+      });
+      renderTodo();
+    }
+
+    function cambiarSubtab(subName) {
+      document.querySelectorAll(".sub-tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.subtab === subName);
+      });
+      for (const tab of ["venta", "abono", "egreso"]) {
+        document.getElementById(`subtab-${tab}`).classList.toggle("hidden", tab !== subName);
+      }
+    }
+
+    window.irAAbonar = async function (clienteId) {
+      cambiarVista("registro");
+      cambiarSubtab("abono");
+      await refrescarSelectoresClientes();
+      document.getElementById("abonoCliente").value = clienteId;
+      actualizarInfoAbono();
+    };
+
+    function setTipoPago(tipo) {
+      tipoPagoActual = tipo;
+      const btnContado = document.getElementById("btnContado");
+      const btnFiado = document.getElementById("btnFiado");
+      const bloqueCliente = document.getElementById("bloqueClienteVenta");
+
+      btnContado.classList.toggle("active-contado", tipo === "contado");
+      btnFiado.classList.toggle("active-fiado", tipo === "fiado");
+      bloqueCliente.classList.toggle("hidden", tipo !== "fiado");
+    }
+
+    // Eventos UI
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => cambiarVista(btn.dataset.view));
+    });
+
+    document.querySelectorAll(".sub-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => cambiarSubtab(btn.dataset.subtab));
+    });
+
+    document.getElementById("btnContado").addEventListener("click", () => setTipoPago("contado"));
+    document.getElementById("btnFiado").addEventListener("click", () => setTipoPago("fiado"));
+
+    document.getElementById("btnNuevoClienteRapido").addEventListener("click", () => {
+      document.getElementById("cajaNuevoCliente").classList.toggle("hidden");
+      document.getElementById("nuevoClienteNombre").focus();
+    });
+
+    document.getElementById("btnGuardarClienteRapido").addEventListener("click", async () => {
+      const input = document.getElementById("nuevoClienteNombre");
+      const nombre = input.value.trim();
+      if (!nombre) {
+        showToast("Escribe el nombre del cliente");
+        return;
+      }
+      const cliente = { ...createRecordBase(), nombre };
+      await putItem("clientes", cliente);
+      input.value = "";
+      document.getElementById("cajaNuevoCliente").classList.add("hidden");
+      await refrescarSelectoresClientes();
+      document.getElementById("ventaCliente").value = cliente.id;
+      showToast(`Cliente "${nombre}" agregado`);
+    });
+
+    document.getElementById("formCliente").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("clienteNombre");
+      const nombre = input.value.trim();
+      if (!nombre) return;
+      await putItem("clientes", { ...createRecordBase(), nombre });
+      input.value = "";
+      showToast("Cliente guardado");
+      await renderTodo();
+    });
+
+    document.getElementById("formVenta").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const valor = Number(document.getElementById("ventaValor").value);
+      if (!valor || valor <= 0) {
+        showToast("Ingresa un valor válido");
+        return;
+      }
+
+      let clienteId = null;
+      if (tipoPagoActual === "fiado") {
+        clienteId = document.getElementById("ventaCliente").value;
+        if (!clienteId) {
+          showToast("Debes elegir un cliente para venta fiada");
+          return;
+        }
+      }
+
+      await putItem("ventas", {
+        ...createRecordBase(),
+        valor,
+        tipoPago: tipoPagoActual,
+        clienteId
+      });
+
+      document.getElementById("ventaValor").value = "";
+      if (tipoPagoActual === "fiado") {
+        document.getElementById("ventaCliente").value = "";
+      }
+      showToast(tipoPagoActual === "fiado" ? "Venta fiada registrada" : "Venta de contado registrada");
+      await renderTodo();
+    });
+
+    document.getElementById("abonoCliente").addEventListener("change", actualizarInfoAbono);
+
+    document.getElementById("formAbono").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const clienteId = document.getElementById("abonoCliente").value;
+      const valor = Number(document.getElementById("abonoValor").value);
+      if (!clienteId) {
+        showToast("Selecciona un cliente");
+        return;
+      }
+      if (!valor || valor <= 0) {
+        showToast("Ingresa un valor válido");
+        return;
+      }
+
+      const clientes = await calcularSaldosClientes();
+      const cliente = clientes.find((c) => c.id === clienteId);
+      if (cliente && valor > cliente.saldo) {
+        showToast(`El abono supera el saldo (${money(cliente.saldo)})`);
+        return;
+      }
+
+      await putItem("abonos", {
+        ...createRecordBase(),
+        clienteId,
+        valor
+      });
+
+      document.getElementById("abonoValor").value = "";
+      showToast("Abono registrado");
+      await renderTodo();
+    });
+
+    document.getElementById("formEgreso").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const concepto = document.getElementById("egresoConcepto").value.trim();
+      const valor = Number(document.getElementById("egresoValor").value);
+      if (!concepto) {
+        showToast("Escribe el concepto del egreso");
+        return;
+      }
+      if (!valor || valor <= 0) {
+        showToast("Ingresa un valor válido");
+        return;
+      }
+
+      await putItem("egresos", {
+        ...createRecordBase(),
+        concepto,
+        valor
+      });
+
+      document.getElementById("egresoConcepto").value = "";
+      document.getElementById("egresoValor").value = "";
+      showToast("Egreso registrado");
+      await renderTodo();
+    });
+
+    document.getElementById("filtroPeriodo").addEventListener("change", renderTodo);
+
+    // Exportar / Importar / Reset JSON
+    document.getElementById("btnExportar").addEventListener("click", async () => {
+      const [clientes, ventas, abonos, egresos] = await Promise.all([
+        getAllItems("clientes"),
+        getAllItems("ventas"),
+        getAllItems("abonos"),
+        getAllItems("egresos")
+      ]);
+      const payload = {
+        app: "TiendaLaNueva",
+        exportedAt: new Date().toISOString(),
+        data: { clientes, ventas, abonos, egresos }
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `respaldo-tienda-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Respaldo JSON descargado");
+    });
+
+    document.getElementById("btnImportarTrigger").addEventListener("click", () => {
+      document.getElementById("inputImportar").click();
+    });
+
+    document.getElementById("inputImportar").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const src = parsed.data || parsed;
+        for (const storeName of STORES) {
+          const items = Array.isArray(src[storeName]) ? src[storeName] : [];
+          for (const item of items) {
+            if (item && item.id) {
+              await putItem(storeName, item);
+            }
+          }
+        }
+        e.target.value = "";
+        showToast("Respaldo importado correctamente");
+        await renderTodo();
+      } catch {
+        showToast("Archivo JSON no válido");
+      }
+    });
+
+    document.getElementById("btnResetTodo").addEventListener("click", async () => {
+      if (!confirm("¿Seguro que deseas borrar todos los datos locales de la tienda?")) return;
+      await clearAllStores();
+      showToast("Datos locales borrados");
+      await renderTodo();
+    });
+
+    (async function init() {
+      db = await openDB();
+      await renderTodo();
+    })();
+  </script>
+</body>
+</html>
