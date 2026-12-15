@@ -129,10 +129,10 @@
       margin-bottom: 12px;
     }
 
-    .pill-tabs-3 {
+    .pill-tabs-4 {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
       margin-bottom: 12px;
     }
 
@@ -140,10 +140,10 @@
       border: 1.5px solid var(--border);
       background: var(--card);
       min-height: 44px;
-      padding: 8px 6px;
+      padding: 8px 4px;
       border-radius: 11px;
       font-weight: 700;
-      font-size: 0.85rem;
+      font-size: 0.78rem;
       color: var(--muted);
       cursor: pointer;
     }
@@ -700,20 +700,12 @@
       </div>
     </section>
 
-    <!-- 3. DEUDAS -->
+    <!-- 3. DEUDAS (SOLO SALDOS Y FACTURAS PENDIENTES) -->
     <section id="view-deudas" class="view">
       <div class="card">
-        <h2>Clientes por cobrar</h2>
-        <div class="meta" style="margin-top: -6px; margin-bottom: 10px;">Toca un cliente para ver sus facturas pendientes y abonos.</div>
+        <h2>Deudas pendientes por cobrar</h2>
+        <div class="meta" style="margin-top: -6px; margin-bottom: 10px;">Solo se muestran clientes y facturas con saldo pendiente. Toca un cliente para ver sus facturas pendientes.</div>
         <div id="listaDeudas"></div>
-      </div>
-
-      <div class="card">
-        <h3>Agregar cliente</h3>
-        <form id="formCliente" class="row-flex">
-          <input type="text" id="clienteNombre" placeholder="Nombre completo o apodo" required />
-          <button type="submit" class="btn btn-primary btn-action">Agregar</button>
-        </form>
       </div>
     </section>
 
@@ -728,14 +720,65 @@
         <button type="button" class="btn btn-secondary" onclick="abrirPanelAbono()">Registrar abono a deuda</button>
       </div>
 
-      <div class="pill-tabs-3">
-        <button type="button" class="pill-tab-btn active" data-gtab="estadisticas">Estadísticas</button>
+      <div class="pill-tabs-4">
+        <button type="button" class="pill-tab-btn active" data-gtab="contactos">Clientes / Prov.</button>
+        <button type="button" class="pill-tab-btn" data-gtab="estadisticas">Estadísticas</button>
         <button type="button" class="pill-tab-btn" data-gtab="reportes">Reportes</button>
-        <button type="button" class="pill-tab-btn" data-gtab="config">Configuración</button>
+        <button type="button" class="pill-tab-btn" data-gtab="config">Ajustes</button>
+      </div>
+
+      <!-- SUBSECCIÓN GESTIÓN: CLIENTES Y PROVEEDORES -->
+      <div id="gtab-contactos">
+        <div class="card">
+          <h2>Agregar cliente o proveedor</h2>
+          <form id="formContacto">
+            <div class="grid-2">
+              <div>
+                <label for="contactoTipo">Tipo</label>
+                <select id="contactoTipo">
+                  <option value="cliente">Cliente</option>
+                  <option value="proveedor">Proveedor</option>
+                </select>
+              </div>
+              <div>
+                <label for="contactoTelefono">Teléfono (opcional)</label>
+                <input type="tel" id="contactoTelefono" placeholder="Ej. 300 123 4567" />
+              </div>
+            </div>
+
+            <label for="contactoNombre">Nombre / Empresa</label>
+            <input type="text" id="contactoNombre" placeholder="Nombre completo, apodo o distribuidora" required />
+
+            <label for="contactoNota">Nota / Dirección (opcional)</label>
+            <input type="text" id="contactoNota" placeholder="Ej. Barrio Centro, entrega martes y viernes" />
+
+            <button type="submit" class="btn btn-primary">Guardar en directorio</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Directorio completo</h2>
+          <div class="grid-2">
+            <div>
+              <label for="filtroTipoContacto">Mostrar</label>
+              <select id="filtroTipoContacto">
+                <option value="todos">Todos</option>
+                <option value="cliente">Solo clientes</option>
+                <option value="proveedor">Solo proveedores</option>
+              </select>
+            </div>
+            <div>
+              <label for="buscarContacto">Buscar</label>
+              <input type="text" id="buscarContacto" placeholder="Filtrar por nombre..." />
+            </div>
+          </div>
+          <div class="meta" style="margin-top: -6px; margin-bottom: 10px;">Toca cualquier cliente o proveedor para ver toda su información e historial.</div>
+          <div id="listaDirectorioContactos"></div>
+        </div>
       </div>
 
       <!-- SUBSECCIÓN GESTIÓN: ESTADÍSTICAS -->
-      <div id="gtab-estadisticas">
+      <div id="gtab-estadisticas" class="hidden">
         <div class="card">
           <h2>Filtros de estadísticas</h2>
           <div class="grid-2">
@@ -913,36 +956,57 @@
     </section>
   </main>
 
-  <!-- PANEL DETALLE CLIENTE (FACTURAS PENDIENTES Y ABONOS) -->
+  <!-- PANEL DETALLE CLIENTE / PROVEEDOR -->
   <div id="panelDetalleCliente" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="titleDetalleCliente">
     <div class="modal-card">
       <div class="panel-header">
-        <h2 id="titleDetalleCliente">Detalle de cliente</h2>
+        <div>
+          <h2 id="titleDetalleCliente">Detalle</h2>
+          <div class="meta" id="subtituloDetalleContacto"></div>
+        </div>
         <button type="button" class="btn btn-close-panel" onclick="cerrarPaneles()">Volver</button>
       </div>
 
-      <div class="grid-3" style="margin-bottom: 12px;">
-        <div class="stat">
-          <div class="label">Pendiente</div>
-          <div class="value amount-warn" id="detSaldoPendiente">$0</div>
+      <div id="infoContactoExtra" class="summary-box hidden"></div>
+
+      <!-- CONTENIDO PARA CLIENTE -->
+      <div id="bloqueDetalleCliente">
+        <div class="grid-3" style="margin-bottom: 12px;">
+          <div class="stat">
+            <div class="label">Pendiente</div>
+            <div class="value amount-warn" id="detSaldoPendiente">$0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Total fiado</div>
+            <div class="value" id="detTotalFiado">$0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Total abonado</div>
+            <div class="value amount-pos" id="detTotalAbonado">$0</div>
+          </div>
         </div>
-        <div class="stat">
-          <div class="label">Total fiado</div>
-          <div class="value" id="detTotalFiado">$0</div>
-        </div>
-        <div class="stat">
-          <div class="label">Total abonado</div>
-          <div class="value amount-pos" id="detTotalAbonado">$0</div>
+
+        <button type="button" class="btn btn-primary" id="btnAbonarDesdeDetalle" style="margin-bottom: 14px;">Registrar abono</button>
+
+        <h3 id="tituloListaFacturasDetalle">Facturas pendientes</h3>
+        <div id="listaFacturasCliente" style="margin-bottom: 14px;"></div>
+
+        <div id="seccionAbonosDetalle">
+          <h3>Historial de abonos</h3>
+          <div id="listaAbonosCliente"></div>
         </div>
       </div>
 
-      <button type="button" class="btn btn-primary" id="btnAbonarDesdeDetalle" style="margin-bottom: 14px;">Registrar abono</button>
+      <!-- CONTENIDO PARA PROVEEDOR -->
+      <div id="bloqueDetalleProveedor" class="hidden">
+        <div class="stat" style="margin-bottom: 12px;">
+          <div class="label">Total comprado / pagado a este proveedor</div>
+          <div class="value amount-neg" id="detTotalProveedor">$0</div>
+        </div>
 
-      <h3>Facturas / ventas a crédito</h3>
-      <div id="listaFacturasCliente" style="margin-bottom: 14px;"></div>
-
-      <h3>Historial de abonos</h3>
-      <div id="listaAbonosCliente"></div>
+        <h3>Compras y gastos registrados con este proveedor</h3>
+        <div id="listaGastosProveedor"></div>
+      </div>
     </div>
   </div>
 
@@ -1000,8 +1064,13 @@
         <label for="egresoCategoria">Categoría del gasto</label>
         <select id="egresoCategoria" required></select>
 
+        <label for="egresoProveedor">Proveedor (opcional)</label>
+        <select id="egresoProveedor">
+          <option value="">Sin proveedor específico</option>
+        </select>
+
         <label for="egresoConcepto">Concepto / motivo</label>
-        <input type="text" id="egresoConcepto" placeholder="Ej. Compra de hielo, aseo, servicio" required />
+        <input type="text" id="egresoConcepto" placeholder="Ej. Compra de hielo, aseo, pedido gaseosas" required />
 
         <label for="egresoValor">Valor del gasto</label>
         <input type="number" id="egresoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 12000" required />
@@ -1082,8 +1151,8 @@
 
   <script>
     const DB_NAME = "TiendaLaNuevaDB";
-    const DB_VERSION = 3;
-    const STORES = ["clientes", "ventas", "abonos", "egresos", "config"];
+    const DB_VERSION = 4;
+    const STORES = ["clientes", "proveedores", "ventas", "abonos", "egresos", "config"];
     const CONFIG_ID = "app_config";
 
     const CATEGORIAS_VENTA = [
@@ -1101,7 +1170,7 @@
     let db = null;
     let tipoPagoActual = "contado";
     let abonoPendienteConfirmacion = null;
-    let clienteDetalleActualId = null;
+    let detalleActual = null; // { tipo: 'cliente' | 'proveedor', id: string, soloPendiente: boolean }
     let appConfig = {
       id: CONFIG_ID,
       nombreTienda: "Tienda La Nueva",
@@ -1238,7 +1307,7 @@
 
     function clearDataStores() {
       return new Promise((resolve, reject) => {
-        const dataStores = ["clientes", "ventas", "abonos", "egresos"];
+        const dataStores = ["clientes", "proveedores", "ventas", "abonos", "egresos"];
         const tx = db.transaction(dataStores, "readwrite");
         for (const storeName of dataStores) {
           tx.objectStore(storeName).clear();
@@ -1328,6 +1397,48 @@
       setTipoPago(appConfig.defaultPago || "contado");
     }
 
+    function calcularEstadoFacturasCliente(clienteId, ventas, abonos) {
+      const ventasFiadasCliente = ventas
+        .filter((v) => v.tipoPago === "fiado" && v.clienteId === clienteId)
+        .sort((a, b) => a.createdAt - b.createdAt);
+
+      const abonosCliente = abonos
+        .filter((a) => a.clienteId === clienteId)
+        .sort((a, b) => b.createdAt - a.createdAt);
+
+      const totalFiado = ventasFiadasCliente.reduce((acc, v) => acc + Number(v.valor || 0), 0);
+      const totalAbonado = abonosCliente.reduce((acc, a) => acc + Number(a.valor || 0), 0);
+      const saldoPendiente = Math.max(0, totalFiado - totalAbonado);
+
+      let abonoRestante = totalAbonado;
+      const facturas = ventasFiadasCliente
+        .map((f, index) => {
+          const valorFactura = Number(f.valor || 0);
+          const aplicado = Math.min(valorFactura, Math.max(0, abonoRestante));
+          abonoRestante -= aplicado;
+          const pendienteFactura = Math.max(0, valorFactura - aplicado);
+          return {
+            ...f,
+            numeroFactura: index + 1,
+            abonadoFactura: aplicado,
+            pendienteFactura,
+            pagada: pendienteFactura === 0
+          };
+        })
+        .sort((a, b) => b.createdAt - a.createdAt);
+
+      const facturasPendientes = facturas.filter((f) => !f.pagada);
+
+      return {
+        totalFiado,
+        totalAbonado,
+        saldoPendiente,
+        facturas,
+        facturasPendientes,
+        abonosCliente
+      };
+    }
+
     async function calcularSaldosClientes() {
       const [clientes, ventas, abonos] = await Promise.all([
         getAllItems("clientes"),
@@ -1335,31 +1446,23 @@
         getAllItems("abonos")
       ]);
 
-      const deudaPorCliente = {};
-      for (const c of clientes) {
-        deudaPorCliente[c.id] = 0;
-      }
-      for (const v of ventas) {
-        if (v.tipoPago === "fiado" && v.clienteId) {
-          deudaPorCliente[v.clienteId] = (deudaPorCliente[v.clienteId] || 0) + Number(v.valor || 0);
-        }
-      }
-      for (const a of abonos) {
-        if (a.clienteId) {
-          deudaPorCliente[a.clienteId] = (deudaPorCliente[a.clienteId] || 0) - Number(a.valor || 0);
-        }
-      }
-
       return clientes
-        .map((c) => ({
-          ...c,
-          saldo: Math.max(0, deudaPorCliente[c.id] || 0)
-        }))
+        .map((c) => {
+          const estado = calcularEstadoFacturasCliente(c.id, ventas, abonos);
+          return {
+            ...c,
+            ...estado,
+            saldo: estado.saldoPendiente
+          };
+        })
         .sort((a, b) => b.saldo - a.saldo || a.nombre.localeCompare(b.nombre));
     }
 
-    async function refrescarSelectoresClientes() {
-      const clientesConSaldo = await calcularSaldosClientes();
+    async function refrescarSelectoresContactos() {
+      const [clientesConSaldo, proveedores] = await Promise.all([
+        calcularSaldosClientes(),
+        getAllItems("proveedores")
+      ]);
 
       const selVenta = document.getElementById("ventaCliente");
       const currentVenta = selVenta.value;
@@ -1385,6 +1488,19 @@
       if (currentAbono && deudores.some((d) => d.id === currentAbono)) {
         selAbono.value = currentAbono;
       }
+
+      const selProv = document.getElementById("egresoProveedor");
+      const currentProv = selProv.value;
+      const provOrdenados = [...proveedores].sort((a, b) => a.nombre.localeCompare(b.nombre));
+      selProv.innerHTML = `<option value="">Sin proveedor específico</option>`;
+      for (const p of provOrdenados) {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.nombre;
+        selProv.appendChild(opt);
+      }
+      if (currentProv) selProv.value = currentProv;
+
       actualizarInfoAbono();
     }
 
@@ -1416,7 +1532,7 @@
       });
     }
 
-    function construirMovimientos(ventas, abonos, egresos, mapaClientes) {
+    function construirMovimientos(ventas, abonos, egresos, mapaClientes, mapaProveedores) {
       return [
         ...ventas.map((v) => {
           const catId = v.categoriaId || "venta_general";
@@ -1450,10 +1566,13 @@
         ...egresos.map((e) => {
           const catId = e.categoriaId || "operacion_varios";
           const catNombre = getNombreCategoriaGasto(catId);
+          const provNombre = e.proveedorId && mapaProveedores[e.proveedorId]
+            ? ` · Prov: ${mapaProveedores[e.proveedorId]}`
+            : "";
           return {
             ...e,
             categoriaId: catId,
-            categoriaNombre: catNombre,
+            categoriaNombre: `${catNombre}${provNombre}`,
             kind: "gasto",
             title: e.concepto || "Gasto",
             badge: "GASTO",
@@ -1631,118 +1750,176 @@
       }
     }
 
-    async function renderDetalleCliente(clienteId) {
-      const [clientes, ventas, abonos] = await Promise.all([
+    async function renderDetalleContacto(tipo, id, soloPendiente = false) {
+      const [clientes, proveedores, ventas, abonos, egresos] = await Promise.all([
         getAllItems("clientes"),
+        getAllItems("proveedores"),
         getAllItems("ventas"),
-        getAllItems("abonos")
+        getAllItems("abonos"),
+        getAllItems("egresos")
       ]);
 
-      const cliente = clientes.find((c) => c.id === clienteId);
-      if (!cliente) return;
+      const extraBox = document.getElementById("infoContactoExtra");
+      const bloqueCliente = document.getElementById("bloqueDetalleCliente");
+      const bloqueProveedor = document.getElementById("bloqueDetalleProveedor");
 
-      const ventasFiadasCliente = ventas
-        .filter((v) => v.tipoPago === "fiado" && v.clienteId === clienteId)
-        .sort((a, b) => a.createdAt - b.createdAt);
+      if (tipo === "cliente") {
+        const cliente = clientes.find((c) => c.id === id);
+        if (!cliente) return;
 
-      const abonosCliente = abonos
-        .filter((a) => a.clienteId === clienteId)
-        .sort((a, b) => b.createdAt - a.createdAt);
+        bloqueCliente.classList.remove("hidden");
+        bloqueProveedor.classList.add("hidden");
 
-      const totalFiado = ventasFiadasCliente.reduce((acc, v) => acc + Number(v.valor || 0), 0);
-      const totalAbonado = abonosCliente.reduce((acc, a) => acc + Number(a.valor || 0), 0);
-      const saldoPendiente = Math.max(0, totalFiado - totalAbonado);
+        document.getElementById("titleDetalleCliente").textContent = cliente.nombre;
+        document.getElementById("subtituloDetalleContacto").textContent = soloPendiente
+          ? "Cliente · Facturas pendientes"
+          : "Cliente · Ficha completa e historial";
 
-      // Asignar abonos en orden cronológico a las facturas más antiguas primero
-      let abonoRestante = totalAbonado;
-      const facturasConEstado = ventasFiadasCliente.map((f, index) => {
-        const valorFactura = Number(f.valor || 0);
-        const aplicado = Math.min(valorFactura, Math.max(0, abonoRestante));
-        abonoRestante -= aplicado;
-        const pendienteFactura = Math.max(0, valorFactura - aplicado);
-        return {
-          ...f,
-          numeroFactura: index + 1,
-          pendienteFactura,
-          pagada: pendienteFactura === 0
-        };
-      }).sort((a, b) => b.createdAt - a.createdAt);
+        if (cliente.telefono || cliente.nota) {
+          extraBox.classList.remove("hidden");
+          extraBox.innerHTML = `
+            ${cliente.telefono ? `<div class="summary-row"><span>Teléfono</span><strong>${cliente.telefono}</strong></div>` : ""}
+            ${cliente.nota ? `<div class="summary-row"><span>Nota</span><strong>${cliente.nota}</strong></div>` : ""}
+          `;
+        } else {
+          extraBox.classList.add("hidden");
+        }
 
-      document.getElementById("titleDetalleCliente").textContent = cliente.nombre;
-      document.getElementById("detSaldoPendiente").textContent = money(saldoPendiente);
-      document.getElementById("detTotalFiado").textContent = money(totalFiado);
-      document.getElementById("detTotalAbonado").textContent = money(totalAbonado);
+        const estado = calcularEstadoFacturasCliente(id, ventas, abonos);
+        document.getElementById("detSaldoPendiente").textContent = money(estado.saldoPendiente);
+        document.getElementById("detTotalFiado").textContent = money(estado.totalFiado);
+        document.getElementById("detTotalAbonado").textContent = money(estado.totalAbonado);
 
-      const btnAbonarDet = document.getElementById("btnAbonarDesdeDetalle");
-      btnAbonarDet.classList.toggle("hidden", saldoPendiente <= 0);
-      btnAbonarDet.onclick = () => abrirPanelAbono(clienteId);
+        const btnAbonarDet = document.getElementById("btnAbonarDesdeDetalle");
+        btnAbonarDet.classList.toggle("hidden", estado.saldoPendiente <= 0);
+        btnAbonarDet.onclick = () => abrirPanelAbono(id);
 
-      const facturasEl = document.getElementById("listaFacturasCliente");
-      if (!facturasConEstado.length) {
-        facturasEl.innerHTML = `<div class="empty">Este cliente no tiene compras fiadas registradas.</div>`;
-      } else {
-        facturasEl.innerHTML = facturasConEstado
-          .map(
-            (f) => `
-          <div class="list-item">
-            <div>
+        const listaFacturas = soloPendiente ? estado.facturasPendientes : estado.facturas;
+        document.getElementById("tituloListaFacturasDetalle").textContent = soloPendiente
+          ? "Facturas pendientes por pagar"
+          : "Todas las facturas / ventas a crédito";
+
+        const facturasEl = document.getElementById("listaFacturasCliente");
+        if (!listaFacturas.length) {
+          facturasEl.innerHTML = `<div class="empty">${
+            soloPendiente
+              ? "Este cliente no tiene facturas pendientes."
+              : "Este cliente no tiene compras fiadas registradas."
+          }</div>`;
+        } else {
+          facturasEl.innerHTML = listaFacturas
+            .map(
+              (f) => `
+            <div class="list-item">
               <div>
-                <strong>Factura #${f.numeroFactura} · ${getNombreCategoriaVenta(f.categoriaId)}</strong>
-                <span class="badge ${f.pagada ? "badge-contado" : "badge-fiado"}">${f.pagada ? "PAGADA" : "PENDIENTE"}</span>
+                <div>
+                  <strong>Factura #${f.numeroFactura} · ${getNombreCategoriaVenta(f.categoriaId)}</strong>
+                  <span class="badge ${f.pagada ? "badge-contado" : "badge-fiado"}">${f.pagada ? "PAGADA" : "PENDIENTE"}</span>
+                </div>
+                <div class="meta">
+                  ${formatFechaHora(f.createdAt)} · Total factura: ${money(f.valor)}
+                  ${f.abonadoFactura > 0 && !f.pagada ? ` · Abonado: ${money(f.abonadoFactura)}` : ""}
+                </div>
               </div>
-              <div class="meta">
-                ${formatFechaHora(f.createdAt)} · Total: ${money(f.valor)}
-                ${!f.pagada ? ` · Resta: ${money(f.pendienteFactura)}` : ""}
+              <div class="${f.pagada ? "amount-pos" : "amount-warn"}">
+                ${f.pagada ? "Saldada" : money(f.pendienteFactura)}
               </div>
             </div>
-            <div class="${f.pagada ? "amount-pos" : "amount-warn"}">
-              ${f.pagada ? "Saldada" : money(f.pendienteFactura)}
-            </div>
-          </div>
-        `
-          )
-          .join("");
-      }
+          `
+            )
+            .join("");
+        }
 
-      const abonosEl = document.getElementById("listaAbonosCliente");
-      if (!abonosCliente.length) {
-        abonosEl.innerHTML = `<div class="empty">Sin abonos registrados todavía.</div>`;
+        const seccionAbonos = document.getElementById("seccionAbonosDetalle");
+        seccionAbonos.classList.toggle("hidden", soloPendiente);
+        if (!soloPendiente) {
+          const abonosEl = document.getElementById("listaAbonosCliente");
+          if (!estado.abonosCliente.length) {
+            abonosEl.innerHTML = `<div class="empty">Sin abonos registrados todavía.</div>`;
+          } else {
+            abonosEl.innerHTML = estado.abonosCliente
+              .map(
+                (a) => `
+              <div class="list-item">
+                <div>
+                  <div><strong>Abono recibido</strong><span class="badge badge-abono">ABONO</span></div>
+                  <div class="meta">${formatFechaHora(a.createdAt)}</div>
+                </div>
+                <div class="amount-pos">+${money(a.valor)}</div>
+              </div>
+            `
+              )
+              .join("");
+          }
+        }
       } else {
-        abonosEl.innerHTML = abonosCliente
-          .map(
-            (a) => `
-          <div class="list-item">
-            <div>
-              <div><strong>Abono recibido</strong><span class="badge badge-abono">ABONO</span></div>
-              <div class="meta">${formatFechaHora(a.createdAt)}</div>
+        const proveedor = proveedores.find((p) => p.id === id);
+        if (!proveedor) return;
+
+        bloqueCliente.classList.add("hidden");
+        bloqueProveedor.classList.remove("hidden");
+
+        document.getElementById("titleDetalleCliente").textContent = proveedor.nombre;
+        document.getElementById("subtituloDetalleContacto").textContent = "Proveedor · Ficha completa e historial";
+
+        if (proveedor.telefono || proveedor.nota) {
+          extraBox.classList.remove("hidden");
+          extraBox.innerHTML = `
+            ${proveedor.telefono ? `<div class="summary-row"><span>Teléfono</span><strong>${proveedor.telefono}</strong></div>` : ""}
+            ${proveedor.nota ? `<div class="summary-row"><span>Nota</span><strong>${proveedor.nota}</strong></div>` : ""}
+          `;
+        } else {
+          extraBox.classList.add("hidden");
+        }
+
+        const gastosProv = egresos
+          .filter((e) => e.proveedorId === id)
+          .sort((a, b) => b.createdAt - a.createdAt);
+        const totalProv = gastosProv.reduce((acc, e) => acc + Number(e.valor || 0), 0);
+
+        document.getElementById("detTotalProveedor").textContent = money(totalProv);
+        const gastosProvEl = document.getElementById("listaGastosProveedor");
+        if (!gastosProv.length) {
+          gastosProvEl.innerHTML = `<div class="empty">No hay compras o gastos vinculados a este proveedor todavía.</div>`;
+        } else {
+          gastosProvEl.innerHTML = gastosProv
+            .map(
+              (g) => `
+            <div class="list-item">
+              <div>
+                <div><strong>${g.concepto || "Compra a proveedor"}</strong><span class="badge badge-egreso">GASTO</span></div>
+                <div class="meta">${getNombreCategoriaGasto(g.categoriaId)} · ${formatFechaHora(g.createdAt)}</div>
+              </div>
+              <div class="amount-neg">-${money(g.valor)}</div>
             </div>
-            <div class="amount-pos">+${money(a.valor)}</div>
-          </div>
-        `
-          )
-          .join("");
+          `
+            )
+            .join("");
+        }
       }
     }
 
     async function renderTodo() {
-      const [clientes, ventas, abonos, egresos] = await Promise.all([
+      const [clientes, proveedores, ventas, abonos, egresos] = await Promise.all([
         getAllItems("clientes"),
+        getAllItems("proveedores"),
         getAllItems("ventas"),
         getAllItems("abonos"),
         getAllItems("egresos")
       ]);
 
       const mapaClientes = Object.fromEntries(clientes.map((c) => [c.id, c.nombre]));
+      const mapaProveedores = Object.fromEntries(proveedores.map((p) => [p.id, p.nombre]));
       const clientesConSaldo = await calcularSaldosClientes();
       const totalPorCobrar = clientesConSaldo.reduce((acc, c) => acc + c.saldo, 0);
 
-      const pendientes = [...clientes, ...ventas, ...abonos, ...egresos].filter(
+      const pendientes = [...clientes, ...proveedores, ...ventas, ...abonos, ...egresos].filter(
         (x) => x.sincronizado === false
       ).length;
       document.getElementById("pendingSyncBadge").textContent =
         pendientes > 0 ? `Local · ${pendientes} sin nube` : "Local al día";
 
-      const todosMovs = construirMovimientos(ventas, abonos, egresos, mapaClientes);
+      const todosMovs = construirMovimientos(ventas, abonos, egresos, mapaClientes, mapaProveedores);
 
       // 1. INICIO
       const rangoHoy = getRangeByPeriod("hoy");
@@ -1797,21 +1974,19 @@
         "No hay movimientos para los filtros seleccionados."
       );
 
-      // 3. DEUDAS
+      // 3. DEUDAS (ÚNICAMENTE CLIENTES Y FACTURAS PENDIENTES)
       const listaDeudasEl = document.getElementById("listaDeudas");
       const deudores = clientesConSaldo.filter((c) => c.saldo > 0);
       listaDeudasEl.innerHTML = !deudores.length
-        ? `<div class="empty">No hay clientes con saldo pendiente.</div>`
+        ? `<div class="empty">No hay deudas pendientes por cobrar.</div>`
         : deudores
             .map((c) => {
-              const cantFacturas = ventas.filter(
-                (v) => v.tipoPago === "fiado" && v.clienteId === c.id
-              ).length;
+              const cantPendientes = c.facturasPendientes.length;
               return `
-          <div class="list-item clickable" onclick="abrirDetalleCliente('${c.id}')">
+          <div class="list-item clickable" onclick="abrirDetalleContacto('cliente', '${c.id}', true)">
             <div>
               <div><strong>${c.nombre}</strong></div>
-              <div class="meta">${cantFacturas} compra${cantFacturas === 1 ? "" : "s"} fiada${cantFacturas === 1 ? "" : "s"} · Ver facturas</div>
+              <div class="meta">${cantPendientes} factura${cantPendientes === 1 ? "" : "s"} pendiente${cantPendientes === 1 ? "" : "s"} · Ver pendientes</div>
             </div>
             <div class="debt-right">
               <span class="amount-warn">${money(c.saldo)}</span>
@@ -1819,6 +1994,68 @@
             </div>
           </div>
         `;
+            })
+            .join("");
+
+      // 4. GESTIÓN -> CLIENTES Y PROVEEDORES (DIRECTORIO COMPLETO)
+      const filtroTipoCont = document.getElementById("filtroTipoContacto").value;
+      const textoBusqueda = document.getElementById("buscarContacto").value.trim().toLowerCase();
+
+      const listaCombinada = [
+        ...clientesConSaldo.map((c) => ({
+          id: c.id,
+          tipo: "cliente",
+          nombre: c.nombre,
+          telefono: c.telefono || "",
+          nota: c.nota || "",
+          saldo: c.saldo,
+          totalFiado: c.totalFiado
+        })),
+        ...proveedores.map((p) => {
+          const totalProv = egresos
+            .filter((e) => e.proveedorId === p.id)
+            .reduce((acc, e) => acc + Number(e.valor || 0), 0);
+          return {
+            id: p.id,
+            tipo: "proveedor",
+            nombre: p.nombre,
+            telefono: p.telefono || "",
+            nota: p.nota || "",
+            totalProv
+          };
+        })
+      ]
+        .filter((item) => filtroTipoCont === "todos" || item.tipo === filtroTipoCont)
+        .filter((item) => !textoBusqueda || item.nombre.toLowerCase().includes(textoBusqueda))
+        .sort((a, b) => a.nombre.localeCompare(b.nombre));
+
+      const dirEl = document.getElementById("listaDirectorioContactos");
+      dirEl.innerHTML = !listaCombinada.length
+        ? `<div class="empty">No hay clientes ni proveedores registrados con ese filtro.</div>`
+        : listaCombinada
+            .map((item) => {
+              if (item.tipo === "cliente") {
+                return `
+            <div class="list-item clickable" onclick="abrirDetalleContacto('cliente', '${item.id}', false)">
+              <div>
+                <div><strong>${item.nombre}</strong><span class="badge badge-abono">CLIENTE</span></div>
+                <div class="meta">${item.telefono ? `${item.telefono} · ` : ""}Histórico fiado: ${money(item.totalFiado)}</div>
+              </div>
+              <div class="${item.saldo > 0 ? "amount-warn" : "amount-pos"}">
+                ${item.saldo > 0 ? `Debe ${money(item.saldo)}` : "Al día"}
+              </div>
+            </div>
+          `;
+              }
+              return `
+            <div class="list-item clickable" onclick="abrirDetalleContacto('proveedor', '${item.id}', false)">
+              <div>
+                <div><strong>${item.nombre}</strong><span class="badge badge-egreso">PROVEEDOR</span></div>
+                <div class="meta">${item.telefono || item.nota || "Ver compras y datos"}</div>
+              </div>
+              <div class="amount-neg">${money(item.totalProv)}</div>
+            </div>
+          `;
             })
             .join("");
 
@@ -1848,11 +2085,11 @@
         "Sin movimientos en este periodo."
       );
 
-      if (clienteDetalleActualId && !document.getElementById("panelDetalleCliente").classList.contains("hidden")) {
-        await renderDetalleCliente(clienteDetalleActualId);
+      if (detalleActual && !document.getElementById("panelDetalleCliente").classList.contains("hidden")) {
+        await renderDetalleContacto(detalleActual.tipo, detalleActual.id, detalleActual.soloPendiente);
       }
 
-      await refrescarSelectoresClientes();
+      await refrescarSelectoresContactos();
     }
 
     function cambiarVista(viewName) {
@@ -1869,7 +2106,7 @@
       document.querySelectorAll(".pill-tab-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.gtab === gtabName);
       });
-      for (const tab of ["estadisticas", "reportes", "config"]) {
+      for (const tab of ["contactos", "estadisticas", "reportes", "config"]) {
         document.getElementById(`gtab-${tab}`).classList.toggle("hidden", tab !== gtabName);
       }
     }
@@ -1881,33 +2118,34 @@
       document.getElementById("panelAbono").classList.add("hidden");
       document.getElementById("modalConfirmAbono").classList.add("hidden");
       abonoPendienteConfirmacion = null;
-      clienteDetalleActualId = null;
+      detalleActual = null;
     };
 
-    window.abrirDetalleCliente = async function (clienteId) {
+    window.abrirDetalleContacto = async function (tipo, id, soloPendiente = false) {
       cerrarPaneles();
-      clienteDetalleActualId = clienteId;
-      await renderDetalleCliente(clienteId);
+      detalleActual = { tipo, id, soloPendiente };
+      await renderDetalleContacto(tipo, id, soloPendiente);
       document.getElementById("panelDetalleCliente").classList.remove("hidden");
     };
 
     window.abrirPanelVenta = async function () {
       cerrarPaneles();
-      await refrescarSelectoresClientes();
+      await refrescarSelectoresContactos();
       setTipoPago(appConfig.defaultPago || "contado");
       document.getElementById("panelVenta").classList.remove("hidden");
       setTimeout(() => document.getElementById("ventaValor").focus(), 60);
     };
 
-    window.abrirPanelGasto = function () {
+    window.abrirPanelGasto = async function () {
       cerrarPaneles();
+      await refrescarSelectoresContactos();
       document.getElementById("panelGasto").classList.remove("hidden");
       setTimeout(() => document.getElementById("egresoConcepto").focus(), 60);
     };
 
     window.abrirPanelAbono = async function (clienteId = "") {
       cerrarPaneles();
-      await refrescarSelectoresClientes();
+      await refrescarSelectoresContactos();
       if (clienteId) {
         document.getElementById("abonoCliente").value = clienteId;
       }
@@ -1956,23 +2194,35 @@
         showToast("Escribe el nombre del cliente");
         return;
       }
-      const cliente = { ...createRecordBase(), nombre };
+      const cliente = { ...createRecordBase(), nombre, telefono: "", nota: "" };
       await putItem("clientes", cliente);
       input.value = "";
       document.getElementById("cajaNuevoCliente").classList.add("hidden");
-      await refrescarSelectoresClientes();
+      await refrescarSelectoresContactos();
       document.getElementById("ventaCliente").value = cliente.id;
       showToast(`Cliente "${nombre}" agregado`);
     });
 
-    document.getElementById("formCliente").addEventListener("submit", async (e) => {
+    document.getElementById("formContacto").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const input = document.getElementById("clienteNombre");
-      const nombre = input.value.trim();
+      const tipo = document.getElementById("contactoTipo").value;
+      const nombre = document.getElementById("contactoNombre").value.trim();
+      const telefono = document.getElementById("contactoTelefono").value.trim();
+      const nota = document.getElementById("contactoNota").value.trim();
       if (!nombre) return;
-      await putItem("clientes", { ...createRecordBase(), nombre });
-      input.value = "";
-      showToast("Cliente guardado");
+
+      const store = tipo === "proveedor" ? "proveedores" : "clientes";
+      await putItem(store, {
+        ...createRecordBase(),
+        nombre,
+        telefono,
+        nota
+      });
+
+      document.getElementById("contactoNombre").value = "";
+      document.getElementById("contactoTelefono").value = "";
+      document.getElementById("contactoNota").value = "";
+      showToast(tipo === "proveedor" ? "Proveedor guardado" : "Cliente guardado");
       await renderTodo();
     });
 
@@ -2076,6 +2326,7 @@
     document.getElementById("formEgreso").addEventListener("submit", async (e) => {
       e.preventDefault();
       const categoriaId = document.getElementById("egresoCategoria").value || "operacion_varios";
+      const proveedorId = document.getElementById("egresoProveedor").value || null;
       const concepto = document.getElementById("egresoConcepto").value.trim();
       const valor = Number(document.getElementById("egresoValor").value);
       if (!concepto) {
@@ -2090,12 +2341,14 @@
       await putItem("egresos", {
         ...createRecordBase(),
         categoriaId,
+        proveedorId,
         concepto,
         valor
       });
 
       document.getElementById("egresoConcepto").value = "";
       document.getElementById("egresoValor").value = "";
+      document.getElementById("egresoProveedor").value = "";
       cerrarPaneles();
       showToast(`Gasto (${getNombreCategoriaGasto(categoriaId)}) registrado`);
       await renderTodo();
@@ -2129,6 +2382,7 @@
       "filtroCategoriaBalance",
       "fechaDesdeBalance",
       "fechaHastaBalance",
+      "filtroTipoContacto",
       "filtroStatsPeriodo",
       "filtroStatsCategoria",
       "filtroReporte",
@@ -2137,9 +2391,12 @@
       document.getElementById(id).addEventListener("change", renderTodo);
     }
 
+    document.getElementById("buscarContacto").addEventListener("input", renderTodo);
+
     document.getElementById("btnExportar").addEventListener("click", async () => {
-      const [clientes, ventas, abonos, egresos] = await Promise.all([
+      const [clientes, proveedores, ventas, abonos, egresos] = await Promise.all([
         getAllItems("clientes"),
+        getAllItems("proveedores"),
         getAllItems("ventas"),
         getAllItems("abonos"),
         getAllItems("egresos")
@@ -2148,7 +2405,7 @@
         app: "TiendaLaNueva",
         exportedAt: new Date().toISOString(),
         config: appConfig,
-        data: { clientes, ventas, abonos, egresos }
+        data: { clientes, proveedores, ventas, abonos, egresos }
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -2171,7 +2428,7 @@
         const text = await file.text();
         const parsed = JSON.parse(text);
         const src = parsed.data || parsed;
-        for (const storeName of ["clientes", "ventas", "abonos", "egresos"]) {
+        for (const storeName of ["clientes", "proveedores", "ventas", "abonos", "egresos"]) {
           const items = Array.isArray(src[storeName]) ? src[storeName] : [];
           for (const item of items) {
             if (item && item.id) {
