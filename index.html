@@ -4462,8 +4462,8 @@
 
     let syncTimer = null;
     let periodicTimer = null;
-    const STEP_TIMEOUT_MS = 20000;
-    const TOTAL_TIMEOUT_MS = 60000;
+    const STEP_TIMEOUT_MS = 12000;
+    const TOTAL_TIMEOUT_MS = 45000;
 
     function sleep(ms) {
       return new Promise((resolve) => setTimeout(resolve, ms));
@@ -4489,10 +4489,13 @@
 
     function traducirErrorSync(err) {
       const code = err?.code || "";
-      if (code === "permission-denied") return "Permiso denegado en Firestore (revisa Reglas y sesión).";
-      if (code === "unavailable") return "Servicio de Firestore no disponible o sin red.";
-      if (err?.message && err.message.includes("Tiempo de espera")) return err.message;
-      return err?.message || "No se pudo completar la sincronización.";
+      if (code === "permission-denied") return "Permiso denegado en Firestore (revisa Reglas de Firestore).";
+      if (code === "unavailable") return "Firestore no disponible en esta red (prueba Wi-Fi o revisa la BD).";
+      if (code === "not-found") return "Base de datos Firestore no encontrada en el proyecto.";
+      if (err?.message && err.message.includes("Tiempo agotado")) {
+        return `${err.message} (red 4G+ lenta o bloqueando Firestore)`;
+      }
+      return code ? `[${code}] ${err.message || "Error Firestore"}` : (err?.message || "No se pudo sincronizar.");
     }
 
     function userCollectionRef(uid, storeName) {
@@ -4530,7 +4533,7 @@
           `Tiempo agotado subiendo ${i + 1}/${total} en ${storeName}`
         );
         await putLocalOnly(storeName, payload);
-        await sleep(250);
+        await sleep(200);
       }
 
       const localCfg = await getItem("config", CONFIG_ID);
