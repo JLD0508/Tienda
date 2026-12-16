@@ -1543,8 +1543,8 @@
           <label for="ventaCategoria">Categoría de la venta</label>
           <select id="ventaCategoria" required></select>
 
-          <label for="ventaValor">Valor de la venta</label>
-          <input type="number" id="ventaValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 15000" required />
+          <label for="ventaValor">Valor total de la venta</label>
+          <input type="number" id="ventaValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 7000" required />
           <div class="quick-chips" data-target="ventaValor">
             <button type="button" class="chip-btn" data-add="1000">+$1.000</button>
             <button type="button" class="chip-btn" data-add="2000">+$2.000</button>
@@ -1584,8 +1584,8 @@
             </div>
 
             <div id="bloqueAbonoInicialVenta">
-              <label for="ventaAbonoInicial">Abono inmediato del cliente (opcional)</label>
-              <input type="number" id="ventaAbonoInicial" inputmode="numeric" min="0" step="any" placeholder="Ej. 5000 (si abona de una vez)" />
+              <label for="ventaAbonoInicial">Abono / pago recibido hoy (opcional · suma a contado y el resto queda fiado)</label>
+              <input type="number" id="ventaAbonoInicial" inputmode="numeric" min="0" step="any" placeholder="Ej. 5000 (si paga una parte hoy)" />
             </div>
           </div>
 
@@ -1826,9 +1826,9 @@
       nombreTienda: "Tienda La Nueva",
       moneda: "COP",
       defaultPago: "contado",
-      ultimaCategoriaVenta: "venta_general",
       confirmarReset: true,
       gananciaGeneral: 25,
+      updatedAt: 0,
       pctPorCategoriaVenta: {
         venta_general: 25,
         gaseosas_alcohol: 22,
@@ -1862,6 +1862,17 @@
       });
     }
 
+    function esMismoDiaCalendario(tsA, tsB) {
+      if (!tsA || !tsB) return false;
+      const a = new Date(tsA);
+      const b = new Date(tsB);
+      return (
+        a.getFullYear() === b.getFullYear() &&
+        a.getMonth() === b.getMonth() &&
+        a.getDate() === b.getDate()
+      );
+    }
+
     function getNombreCategoriaVenta(catId) {
       const found = CATEGORIAS_VENTA.find((c) => c.id === catId);
       return found ? found.nombre : "Venta general";
@@ -1882,6 +1893,24 @@
       const catId = venta.categoriaId || "venta_general";
       const pct = getPctGananciaVenta(catId);
       return (Number(venta.valor || 0) * pct) / 100;
+    }
+
+    function getDesgloseVenta(venta) {
+      const total = Number(venta.valor || 0);
+      if (venta.tipoPago !== "fiado") {
+        return {
+          total,
+          contadoParte: total,
+          fiadoParte: 0
+        };
+      }
+      const contadoParte = Math.max(0, Math.min(total, Number(venta.abonoInicial || 0)));
+      const fiadoParte = Math.max(0, total - contadoParte);
+      return {
+        total,
+        contadoParte,
+        fiadoParte
+      };
     }
 
     function getInfoPagoGasto(egreso, pagosEgresos = []) {
@@ -2278,7 +2307,7 @@
         .filter((a) => a.clienteId === clienteId)
         .sort((a, b) => b.createdAt - a.createdAt);
 
-      const totalFiado = ventasFiadasCliente.reduce((acc, v) => acc + Number(v.valor || 0), 0);
+      const totalFiado = ventasFiadasCliente.reduce((acc, v) => acc + getDesgloseVenta(v).fiadoParte, 0);
       const totalAbonado = abonosCliente.reduce((acc, a) => acc + Number(a.valor || 0), 0);
 
       const abonosDirectosPorFactura = {};
@@ -2295,22 +2324,28 @@
 
       const facturas = ventasFiadasCliente
         .map((f, index) => {
-          const valorFactura = Number(f.valor || 0);
-          const directo = Math.min(valorFactura, abonosDirectosPorFactura[f.id] || 0);
-          const sobranteDirecto = Math.max(0, (abonosDirectosPorFactura[f.id] || 0) - valorFactura);
+          const desglose = getDesgloseVenta(f);
+          const deudaInicialFactura = desglose.fiadoParte;
+          const directo = Math.min(deudaInicialFactura, abonosDirectosPorFactura[f.id] || 0);
+          const sobranteDirecto = Math.max(
+            0,
+            (abonosDirectosPorFactura[f.id] || 0) - deudaInicialFactura
+          );
           abonosGeneralesRestantes += sobranteDirecto;
 
-          const restanteAntesGeneral = Math.max(0, valorFactura - directo);
+          const restanteAntesGeneral = Math.max(0, deudaInicialFactura - directo);
           const aplicadoGeneral = Math.min(restanteAntesGeneral, abonosGeneralesRestantes);
           abonosGeneralesRestantes -= aplicadoGeneral;
 
-          const totalAbonadoFactura = directo + aplicadoGeneral;
-          const pendienteFactura = Math.max(0, valorFactura - totalAbonadoFactura);
+          const abonadoFactura = directo + aplicadoGeneral;
+          const pendienteFactura = Math.max(0, deudaInicialFactura - abonadoFactura);
 
           return {
             ...f,
             numeroFactura: index + 1,
-            abonadoFactura: totalAbonadoFactura,
+            contadoInicialFactura: desglose.contadoParte,
+            deudaInicialFactura,
+            abonadoFactura,
             pendienteFactura,
             pagada: pendienteFactura === 0
           };
@@ -2528,6 +2563,7 @@
 
     function construirMovimientos(ventas, abonos, egresos, pagosEgresos, mapaClientes, mapaProveedores) {
       const mapaEgresos = Object.fromEntries(egresos.map((e) => [e.id, e]));
+      const mapaVentas = Object.fromEntries(ventas.map((v) => [v.id, v]));
 
       const pagosComoMovs = pagosEgresos.map((p) => {
         const egresoOrig = mapaEgresos[p.egresoId];
@@ -2604,63 +2640,104 @@
         };
       });
 
+      const ventasComoMovs = ventas.map((v) => {
+        const catId = v.categoriaId || "venta_general";
+        const catNombre = getNombreCategoriaVenta(catId);
+        const clienteNom = mapaClientes[v.clienteId] || "Cliente";
+        const esFiado = v.tipoPago === "fiado";
+        const desglose = getDesgloseVenta(v);
+        const esMixta = esFiado && desglose.contadoParte > 0 && desglose.fiadoParte > 0;
+        const esPagadaAlMomento = esFiado && desglose.fiadoParte === 0;
+
+        let resumenOperacion = catNombre;
+        if (esMixta) {
+          resumenOperacion = `${catNombre} · Contado: ${money(desglose.contadoParte)} · Fiado: ${money(desglose.fiadoParte)}`;
+        } else if (esPagadaAlMomento) {
+          resumenOperacion = `${catNombre} · Pagado completo hoy (${money(desglose.contadoParte)})`;
+        }
+
+        return {
+          ...v,
+          store: "ventas",
+          categoriaId: catId,
+          categoriaNombre: resumenOperacion,
+          observacion: v.observacion || "",
+          clienteNombre: esFiado ? clienteNom : null,
+          contadoParte: desglose.contadoParte,
+          fiadoParte: desglose.fiadoParte,
+          kind: esPagadaAlMomento ? "contado" : esFiado ? "fiado" : "contado",
+          accentClass: esPagadaAlMomento ? "accent-contado" : esFiado ? "accent-fiado" : "accent-contado",
+          title: esFiado
+            ? `Venta fiada · ${clienteNom}`
+            : "Venta de contado",
+          badge: esMixta
+            ? "CONTADO + FIADO"
+            : esPagadaAlMomento
+            ? "CONTADO"
+            : esFiado
+            ? "FIADO"
+            : "CONTADO",
+          badgeClass: esPagadaAlMomento ? "badge-contado" : esFiado ? "badge-fiado" : "badge-contado",
+          amountClass: esPagadaAlMomento ? "amount-pos" : esFiado ? "amount-warn" : "amount-pos",
+          sign: "+"
+        };
+      });
+
+      const abonosComoMovs = abonos.map((a) => {
+        const clienteNom = mapaClientes[a.clienteId] || "Cliente";
+        const facturaOrig = a.facturaId ? mapaVentas[a.facturaId] : null;
+        const esCierreMismoDia = Boolean(facturaOrig && esMismoDiaCalendario(facturaOrig.createdAt, a.createdAt));
+        const valAbono = Number(a.valor || 0);
+
+        return {
+          ...a,
+          store: "abonos",
+          categoriaId: esCierreMismoDia ? (facturaOrig.categoriaId || "venta_general") : "abono_cartera",
+          categoriaNombre: esCierreMismoDia
+            ? `Cierre fiado mismo día · ${getNombreCategoriaVenta(facturaOrig.categoriaId)} (suma a contado)`
+            : a.facturaId
+            ? "Abono a factura de otro día"
+            : "Abono general de cartera",
+          observacion: "",
+          clienteNombre: clienteNom,
+          esCierreMismoDia,
+          contadoMismoDia: esCierreMismoDia ? valAbono : 0,
+          abonoCartera: esCierreMismoDia ? 0 : valAbono,
+          kind: esCierreMismoDia ? "contado" : "abono",
+          accentClass: esCierreMismoDia ? "accent-contado" : "accent-abono",
+          title: `Abono · ${clienteNom}`,
+          badge: esCierreMismoDia ? "CONTADO (MISMO DÍA)" : "ABONO",
+          badgeClass: esCierreMismoDia ? "badge-contado" : "badge-abono",
+          amountClass: "amount-pos",
+          sign: "+"
+        };
+      });
+
       return [
-        ...ventas.map((v) => {
-          const catId = v.categoriaId || "venta_general";
-          const catNombre = getNombreCategoriaVenta(catId);
-          const clienteNom = mapaClientes[v.clienteId] || "Cliente";
-          return {
-            ...v,
-            store: "ventas",
-            categoriaId: catId,
-            categoriaNombre: catNombre,
-            observacion: v.observacion || "",
-            clienteNombre: v.tipoPago === "fiado" ? clienteNom : null,
-            kind: v.tipoPago === "fiado" ? "fiado" : "contado",
-            accentClass: v.tipoPago === "fiado" ? "accent-fiado" : "accent-contado",
-            title:
-              v.tipoPago === "fiado"
-                ? `Venta fiada · ${clienteNom}`
-                : "Venta de contado",
-            badge: v.tipoPago === "fiado" ? "FIADO" : "CONTADO",
-            badgeClass: v.tipoPago === "fiado" ? "badge-fiado" : "badge-contado",
-            amountClass: v.tipoPago === "fiado" ? "amount-warn" : "amount-pos",
-            sign: "+"
-          };
-        }),
-        ...abonos.map((a) => {
-          const clienteNom = mapaClientes[a.clienteId] || "Cliente";
-          return {
-            ...a,
-            store: "abonos",
-            categoriaId: "abono_cartera",
-            categoriaNombre: a.facturaId ? "Abono a factura específica" : "Abono general de cartera",
-            observacion: "",
-            clienteNombre: clienteNom,
-            kind: "abono",
-            accentClass: "accent-abono",
-            title: `Abono · ${clienteNom}`,
-            badge: "ABONO",
-            badgeClass: "badge-abono",
-            amountClass: "amount-pos",
-            sign: "+"
-          };
-        }),
+        ...ventasComoMovs,
+        ...abonosComoMovs,
         ...egresosComoMovs,
         ...pagosComoMovs
       ].sort((a, b) => b.createdAt - a.createdAt);
     }
 
     function resumirMovimientos(movimientos) {
-      const ventasMovs = movimientos.filter((m) => m.kind === "contado" || m.kind === "fiado");
-      const contado = movimientos
-        .filter((m) => m.kind === "contado")
+      const ventasMovs = movimientos.filter((m) => m.store === "ventas");
+      const contadoVentas = ventasMovs.reduce(
+        (acc, v) => acc + Number(v.contadoParte ?? (v.tipoPago === "fiado" ? 0 : v.valor) ?? 0),
+        0
+      );
+      const contadoAbonosMismoDia = movimientos
+        .filter((m) => m.store === "abonos" && m.esCierreMismoDia)
         .reduce((acc, m) => acc + Number(m.valor || 0), 0);
-      const fiado = movimientos
-        .filter((m) => m.kind === "fiado")
-        .reduce((acc, m) => acc + Number(m.valor || 0), 0);
+      const contado = contadoVentas + contadoAbonosMismoDia;
+
+      const fiado = ventasMovs.reduce(
+        (acc, v) => acc + Number(v.fiadoParte ?? (v.tipoPago === "fiado" ? v.valor : 0) ?? 0),
+        0
+      );
       const abonosSum = movimientos
-        .filter((m) => m.kind === "abono")
+        .filter((m) => m.store === "abonos" && !m.esCierreMismoDia)
         .reduce((acc, m) => acc + Number(m.valor || 0), 0);
 
       const egresosMovs = movimientos.filter((m) => m.kind === "gasto" || m.kind === "consumo");
@@ -2716,6 +2793,7 @@
       const periodo = document.getElementById("filtroStatsPeriodo").value;
       const catFiltro = document.getElementById("filtroStatsCategoria").value;
       const rango = getRangeByPeriod(periodo);
+      const mapaVentas = Object.fromEntries(ventas.map((v) => [v.id, v]));
 
       const ventasPeriodo = ventas.filter(
         (v) => v.createdAt >= rango.desde && v.createdAt <= rango.hasta
@@ -2732,12 +2810,26 @@
           ? ventasPeriodo
           : ventasPeriodo.filter((v) => (v.categoriaId || "venta_general") === catFiltro);
 
-      const totalContado = ventasFiltradas
-        .filter((v) => v.tipoPago === "contado")
-        .reduce((acc, v) => acc + Number(v.valor || 0), 0);
-      const totalFiado = ventasFiltradas
-        .filter((v) => v.tipoPago === "fiado")
-        .reduce((acc, v) => acc + Number(v.valor || 0), 0);
+      const abonosMismoDiaFiltrados = abonosPeriodo.filter((a) => {
+        const facOrig = a.facturaId ? mapaVentas[a.facturaId] : null;
+        if (!facOrig || !esMismoDiaCalendario(facOrig.createdAt, a.createdAt)) return false;
+        if (catFiltro === "todas") return true;
+        return (facOrig.categoriaId || "venta_general") === catFiltro;
+      });
+
+      const contadoVentas = ventasFiltradas.reduce(
+        (acc, v) => acc + getDesgloseVenta(v).contadoParte,
+        0
+      );
+      const contadoCierreMismoDia = abonosMismoDiaFiltrados.reduce(
+        (acc, a) => acc + Number(a.valor || 0),
+        0
+      );
+      const totalContado = contadoVentas + contadoCierreMismoDia;
+      const totalFiado = ventasFiltradas.reduce(
+        (acc, v) => acc + getDesgloseVenta(v).fiadoParte,
+        0
+      );
       const totalVentas = totalContado + totalFiado;
 
       const gananciaBruta = ventasFiltradas.reduce(
@@ -2795,7 +2887,11 @@
         const sumaAbonosDia =
           catFiltro === "todas"
             ? abonosPeriodo
-                .filter((a) => a.createdAt >= inicioDia && a.createdAt <= finDia)
+                .filter((a) => {
+                  if (a.createdAt < inicioDia || a.createdAt > finDia) return false;
+                  const facOrig = a.facturaId ? mapaVentas[a.facturaId] : null;
+                  return !(facOrig && esMismoDiaCalendario(facOrig.createdAt, a.createdAt));
+                })
                 .reduce((acc, a) => acc + Number(a.valor || 0), 0)
             : 0;
 
@@ -2857,6 +2953,7 @@
       const mapaClientes = Object.fromEntries(clientes.map((c) => [c.id, c.nombre]));
       const mapaProveedores = Object.fromEntries(proveedores.map((p) => [p.id, p.nombre]));
       const mapaEgresos = Object.fromEntries(egresos.map((e) => [e.id, e]));
+      const mapaVentas = Object.fromEntries(ventas.map((v) => [v.id, v]));
 
       const contEl = document.getElementById("contenidoDetalleItem");
       const btnAbonarFac = document.getElementById("btnDetalleAbonarFactura");
@@ -2870,6 +2967,7 @@
 
       if (storeName === "ventas") {
         const esFiado = item.tipoPago === "fiado";
+        const desglose = getDesgloseVenta(item);
         document.getElementById("titleDetalleItem").textContent = esFiado ? "Factura / Venta fiada" : "Venta de contado";
         document.getElementById("subtituloDetalleItem").textContent = formatFechaHora(item.createdAt);
 
@@ -2880,7 +2978,9 @@
           if (fac) {
             extraFacturaHtml = `
               <div class="summary-row"><span>Factura N.º</span><strong>#${fac.numeroFactura}</strong></div>
-              <div class="summary-row"><span>Abonado a esta factura</span><strong class="amount-pos">${money(fac.abonadoFactura)}</strong></div>
+              ${desglose.contadoParte > 0 ? `<div class="summary-row"><span>Pagado en contado al vender</span><strong class="amount-pos">${money(desglose.contadoParte)}</strong></div>` : ""}
+              <div class="summary-row"><span>Monto que quedó fiado</span><strong class="amount-warn">${money(fac.deudaInicialFactura)}</strong></div>
+              ${fac.abonadoFactura > 0 ? `<div class="summary-row"><span>Abonos posteriores</span><strong class="amount-pos">${money(fac.abonadoFactura)}</strong></div>` : ""}
               <div class="summary-row"><span>Saldo restante</span><strong class="${fac.pagada ? "amount-pos" : "amount-warn"}">${fac.pagada ? "Saldada" : money(fac.pendienteFactura)}</strong></div>
             `;
             if (!fac.pagada) {
@@ -2892,21 +2992,24 @@
 
         contEl.innerHTML = `
           <div class="summary-row"><span>Categoría</span><strong>${escapeHtml(getNombreCategoriaVenta(item.categoriaId))}</strong></div>
-          <div class="summary-row"><span>Tipo de pago</span><strong>${esFiado ? "Fiado" : "Contado"}</strong></div>
+          <div class="summary-row"><span>Tipo de pago</span><strong>${esFiado ? (desglose.contadoParte > 0 ? "Mixto (Contado + Fiado)" : "Fiado") : "Contado"}</strong></div>
           ${esFiado ? `<div class="summary-row"><span>Cliente</span><strong>${escapeHtml(mapaClientes[item.clienteId] || "Cliente")}</strong></div>` : ""}
-          <div class="summary-row"><span>Valor total</span><strong class="${esFiado ? "amount-warn" : "amount-pos"}">${money(item.valor)}</strong></div>
+          <div class="summary-row"><span>Valor total de la venta</span><strong class="${esFiado && desglose.fiadoParte > 0 ? "amount-warn" : "amount-pos"}">${money(item.valor)}</strong></div>
           ${extraFacturaHtml}
           <div class="summary-row"><span>Observación / detalle</span><strong>${item.observacion ? escapeHtml(item.observacion) : "Sin observación"}</strong></div>
         `;
       } else if (storeName === "abonos") {
         const estado = item.clienteId ? calcularEstadoFacturasCliente(item.clienteId, ventas, abonos) : null;
         const fac = estado && item.facturaId ? estado.facturas.find((f) => f.id === item.facturaId) : null;
+        const facOrig = item.facturaId ? mapaVentas[item.facturaId] : null;
+        const esMismoDia = Boolean(facOrig && esMismoDiaCalendario(facOrig.createdAt, item.createdAt));
 
         document.getElementById("titleDetalleItem").textContent = "Detalle de abono";
         document.getElementById("subtituloDetalleItem").textContent = formatFechaHora(item.createdAt);
         contEl.innerHTML = `
           <div class="summary-row"><span>Cliente</span><strong>${escapeHtml(mapaClientes[item.clienteId] || "Cliente")}</strong></div>
           <div class="summary-row"><span>Aplicación</span><strong>${fac ? `Factura #${fac.numeroFactura}` : "Abono general"}</strong></div>
+          <div class="summary-row"><span>Clasificación en caja</span><strong>${esMismoDia ? "Venta de contado (mismo día)" : "Abono de cartera"}</strong></div>
           <div class="summary-row"><span>Valor abonado</span><strong class="amount-pos">+${money(item.valor)}</strong></div>
         `;
       } else if (storeName === "pagos_egresos") {
@@ -3061,8 +3164,10 @@
                   <span class="badge ${f.pagada ? "badge-contado" : "badge-fiado"}">${f.pagada ? "PAGADA" : "PENDIENTE"}</span>
                 </div>
                 <div class="meta">
-                  ${formatFechaHora(f.createdAt)} · Total: ${money(f.valor)}
-                  ${f.abonadoFactura > 0 && !f.pagada ? ` · Abonado: ${money(f.abonadoFactura)}` : ""}
+                  ${formatFechaHora(f.createdAt)} · Venta: ${money(f.valor)}
+                  ${f.contadoInicialFactura > 0 ? ` · Contado hoy: ${money(f.contadoInicialFactura)}` : ""}
+                  · Fiado: ${money(f.deudaInicialFactura)}
+                  ${f.abonadoFactura > 0 ? ` · Abonado: ${money(f.abonadoFactura)}` : ""}
                 </div>
                 ${f.observacion ? `<div class="obs-text">${escapeHtml(f.observacion)}</div>` : ""}
               </div>
@@ -3083,7 +3188,7 @@
         if (!soloPendiente) {
           const abonosEl = document.getElementById("listaAbonosCliente");
           if (!estado.abonosCliente.length) {
-            abonosEl.innerHTML = `<div class="empty">Sin abonos registrados todavía.</div>`;
+            abonosEl.innerHTML = `<div class="empty">Sin abonos posteriores registrados todavía.</div>`;
           } else {
             const mapaFacturas = Object.fromEntries(
               estado.facturas.map((f) => [f.id, `Factura #${f.numeroFactura}`])
@@ -3204,7 +3309,7 @@
 
       const pendientesSync = [...clientes, ...proveedores, ...ventas, ...abonos, ...egresos, ...pagosEgresos].filter(
         (x) => x.sincronizado === false
-      ).length;
+      ).length + (appConfig.sincronizado === false ? 1 : 0);
       actualizarEstadoCuentaUI(pendientesSync);
 
       const todosMovs = construirMovimientos(ventas, abonos, egresos, pagosEgresos, mapaClientes, mapaProveedores);
@@ -3266,6 +3371,12 @@
       const movsPorTipoBal =
         balTipo === "todos"
           ? movsCatBal
+          : balTipo === "contado"
+          ? movsCatBal.filter((m) => m.kind === "contado" || Number(m.contadoParte || 0) > 0)
+          : balTipo === "fiado"
+          ? movsCatBal.filter((m) => Number(m.fiadoParte || 0) > 0)
+          : balTipo === "abono"
+          ? movsCatBal.filter((m) => m.store === "abonos" && !m.esCierreMismoDia)
           : movsCatBal.filter((m) => m.kind === balTipo);
 
       const queryBal = document.getElementById("buscarMovsBalance").value;
@@ -3544,8 +3655,7 @@
     };
 
     function prepararCamposNuevaVenta() {
-      document.getElementById("ventaCategoria").value =
-        appConfig.ultimaCategoriaVenta || "venta_general";
+      document.getElementById("ventaCategoria").value = "venta_general";
       document.getElementById("ventaValor").value = "";
       document.getElementById("ventaObservacion").value = "";
       document.getElementById("buscarClienteVenta").value = "";
@@ -3575,7 +3685,8 @@
         document.getElementById("ventaObservacion").value = itemEditar.observacion || "";
         setTipoPago(itemEditar.tipoPago || "contado");
         document.getElementById("ventaCliente").value = itemEditar.clienteId || "";
-        document.getElementById("bloqueAbonoInicialVenta").classList.add("hidden");
+        document.getElementById("ventaAbonoInicial").value = itemEditar.abonoInicial || "";
+        document.getElementById("bloqueAbonoInicialVenta").classList.toggle("hidden", (itemEditar.tipoPago || "contado") !== "fiado");
       } else {
         editandoMovimiento = null;
         document.getElementById("titlePanelVenta").textContent = "Nueva venta";
@@ -3735,10 +3846,14 @@
       const btnContado = document.getElementById("btnContado");
       const btnFiado = document.getElementById("btnFiado");
       const bloqueCliente = document.getElementById("bloqueClienteVenta");
+      const bloqueAbonoInicial = document.getElementById("bloqueAbonoInicialVenta");
 
       btnContado.classList.toggle("active-contado", tipo === "contado");
       btnFiado.classList.toggle("active-fiado", tipo === "fiado");
       bloqueCliente.classList.toggle("hidden", tipo !== "fiado");
+      if (bloqueAbonoInicial) {
+        bloqueAbonoInicial.classList.toggle("hidden", tipo !== "fiado");
+      }
     }
 
     document.getElementById("btnToggleFiltrosBalance").addEventListener("click", () => {
@@ -3946,8 +4061,10 @@
           valor,
           observacion,
           tipoPago: tipoPagoActual,
-          clienteId
+          clienteId,
+          abonoInicial: tipoPagoActual === "fiado" ? abonoInicial : 0
         });
+        prepararCamposNuevaVenta();
         cerrarPaneles();
         showToast("Venta actualizada");
         await renderTodo();
@@ -3960,33 +4077,25 @@
         valor,
         observacion,
         tipoPago: tipoPagoActual,
-        clienteId
+        clienteId,
+        abonoInicial: tipoPagoActual === "fiado" ? abonoInicial : 0
       };
       await putItem("ventas", nuevaVenta);
-
-      if (tipoPagoActual === "fiado" && abonoInicial > 0) {
-        await putItem("abonos", {
-          ...createRecordBase(),
-          clienteId,
-          facturaId: nuevaVenta.id,
-          valor: abonoInicial
-        });
-      }
-
-      appConfig.ultimaCategoriaVenta = categoriaId;
-      await putItem("config", appConfig);
 
       prepararCamposNuevaVenta();
       await renderTodo();
 
       if (mostrarConfirmacionOtra) {
+        const fiadoRestante = tipoPagoActual === "fiado" ? Math.max(0, valor - abonoInicial) : 0;
         const partes = [
           tipoPagoActual === "fiado" ? `Fiada · ${clienteNombre}` : "Contado",
           getNombreCategoriaVenta(categoriaId),
-          money(valor)
+          `Total ${money(valor)}`
         ];
         if (tipoPagoActual === "fiado" && abonoInicial > 0) {
-          partes.push(`Abono inicial: ${money(abonoInicial)}`);
+          partes.push(`Contado ${money(abonoInicial)} · Fiado ${money(fiadoRestante)}`);
+        } else if (tipoPagoActual === "fiado") {
+          partes.push(`Fiado ${money(fiadoRestante)}`);
         }
         if (observacion) {
           partes.push(`Obs: ${observacion}`);
@@ -4311,6 +4420,7 @@
         defaultPago: document.getElementById("cfgDefaultPago").value,
         confirmarReset: document.getElementById("cfgConfirmarReset").checked,
         gananciaGeneral: ganGen,
+        updatedAt: Date.now(),
         pctPorCategoriaVenta: {
           venta_general: Math.max(0, Math.min(100, Number(document.getElementById("cfgGananciaGeneralCat").value) || 0)),
           gaseosas_alcohol: Math.max(0, Math.min(100, Number(document.getElementById("cfgGananciaBebidas").value) || 0)),
@@ -4392,6 +4502,7 @@
             ...appConfig,
             ...parsed.config,
             id: CONFIG_ID,
+            updatedAt: Date.now(),
             pctPorCategoriaVenta: {
               ...appConfig.pctPorCategoriaVenta,
               ...(parsed.config.pctPorCategoriaVenta || {})
@@ -4539,6 +4650,56 @@
       if (detalleEl) detalleEl.textContent = text;
     }
 
+    async function syncConfig(uid) {
+      setSyncStatusText("Sincronizando ajustes...");
+      const localCfg = (await getItem("config", CONFIG_ID)) || { ...appConfig, id: CONFIG_ID };
+      const remoteCfgSnap = await withTimeout(
+        getDoc(userDocRef(uid, "config", CONFIG_ID)),
+        STEP_TIMEOUT_MS,
+        "Tiempo agotado consultando ajustes"
+      );
+
+      if (remoteCfgSnap.exists()) {
+        const remoteCfg = remoteCfgSnap.data();
+        const localUpdated = Number(localCfg.updatedAt || 0);
+        const remoteUpdated = Number(remoteCfg.updatedAt || 0);
+
+        if (localCfg.sincronizado === false && localUpdated >= remoteUpdated) {
+          const payload = { ...localCfg, id: CONFIG_ID, sincronizado: true };
+          await withTimeout(
+            setDoc(userDocRef(uid, "config", CONFIG_ID), payload, { merge: true }),
+            STEP_TIMEOUT_MS,
+            "Tiempo agotado subiendo ajustes"
+          );
+          await putLocalOnly("config", payload);
+          await cargarConfig();
+        } else if (remoteUpdated > localUpdated || localCfg.sincronizado !== false) {
+          const mergedRemote = {
+            ...remoteCfg,
+            id: CONFIG_ID,
+            updatedAt: remoteUpdated || Date.now(),
+            sincronizado: true
+          };
+          await putLocalOnly("config", mergedRemote);
+          await cargarConfig();
+        }
+      } else if (localCfg) {
+        const payload = {
+          ...localCfg,
+          id: CONFIG_ID,
+          updatedAt: Number(localCfg.updatedAt || Date.now()),
+          sincronizado: true
+        };
+        await withTimeout(
+          setDoc(userDocRef(uid, "config", CONFIG_ID), payload, { merge: true }),
+          STEP_TIMEOUT_MS,
+          "Tiempo agotado subiendo ajustes"
+        );
+        await putLocalOnly("config", payload);
+        await cargarConfig();
+      }
+    }
+
     async function pushLocalPending(uid) {
       const colaPendientes = [];
       for (const storeName of DATA_STORES) {
@@ -4562,34 +4723,6 @@
         );
         await putLocalOnly(storeName, payload);
         await sleep(200);
-      }
-
-      const localCfg = await getItem("config", CONFIG_ID);
-      if (localCfg) {
-        if (localCfg.sincronizado === false) {
-          setSyncStatusText("Subiendo configuración...");
-          const cfgPayload = { ...localCfg, sincronizado: true };
-          await withTimeout(
-            setDoc(userDocRef(uid, "config", CONFIG_ID), cfgPayload, { merge: true }),
-            STEP_TIMEOUT_MS,
-            "Tiempo agotado subiendo configuración"
-          );
-          await putLocalOnly("config", cfgPayload);
-        } else {
-          setSyncStatusText("Revisando configuración en nube...");
-          const remoteCfgSnap = await withTimeout(
-            getDoc(userDocRef(uid, "config", CONFIG_ID)),
-            STEP_TIMEOUT_MS,
-            "Tiempo agotado leyendo configuración"
-          );
-          if (remoteCfgSnap.exists()) {
-            const remoteCfg = remoteCfgSnap.data();
-            if ((remoteCfg.updatedAt || 0) > (localCfg.updatedAt || 0)) {
-              await putLocalOnly("config", { ...remoteCfg, sincronizado: true });
-              await cargarConfig();
-            }
-          }
-        }
       }
     }
 
@@ -4635,6 +4768,7 @@
           (async () => {
             await pushLocalPending(currentFirebaseUser.uid);
             await pullRemoteUpdates(currentFirebaseUser.uid);
+            await syncConfig(currentFirebaseUser.uid);
           })(),
           TOTAL_TIMEOUT_MS,
           "La conexión tardó demasiado al responder"
@@ -4728,17 +4862,15 @@
         lastSyncError = "";
         showToast("Sesión iniciada con Google");
       } catch (err) {
-        if (
-          err?.code === "auth/popup-blocked" ||
-          err?.code === "auth/operation-not-supported-in-this-environment"
-        ) {
-          await signInWithRedirect(auth, googleProvider);
+        if (err?.code === "auth/popup-closed-by-user") {
           return;
         }
-        if (err?.code !== "auth/popup-closed-by-user") {
-          console.error(err);
-          showToast("No se pudo iniciar sesión con Google");
+        if (err?.code === "auth/operation-not-supported-in-this-environment") {
+          showToast("Este WebView no permite ventana emergente de Google. Prueba abrir la web en Chrome o ajusta el WebView.");
+          return;
         }
+        console.error("Error de login Google:", err);
+        showToast("No se pudo iniciar sesión con Google");
       }
     });
 
