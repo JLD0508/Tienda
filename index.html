@@ -1406,7 +1406,10 @@
             <button type="button" class="btn btn-secondary" id="btnImportarTrigger">Importar JSON</button>
           </div>
           <input type="file" id="inputImportar" accept="application/json,.json" class="hidden" />
-          <button type="button" class="btn btn-danger" id="btnResetTodo">Borrar datos locales</button>
+          <div class="grid-2">
+            <button type="button" class="btn btn-danger" id="btnResetTodo">Borrar datos locales</button>
+            <button type="button" class="btn btn-danger" id="btnLimpiarNube">Limpiar nube</button>
+          </div>
         </div>
       </div>
     </section>
@@ -2226,7 +2229,9 @@
           if (
             !detalleEl.textContent.includes("Subiendo") &&
             !detalleEl.textContent.includes("Consultando") &&
-            !detalleEl.textContent.includes("Revisando")
+            !detalleEl.textContent.includes("Revisando") &&
+            !detalleEl.textContent.includes("Limpiando") &&
+            !detalleEl.textContent.includes("Borrando")
           ) {
             detalleEl.textContent = "Iniciando sincronización con Firestore...";
           }
@@ -4412,6 +4417,28 @@
       await renderTodo();
     });
 
+    document.getElementById("btnLimpiarNube").addEventListener("click", async () => {
+      if (!currentFirebaseUser) {
+        showToast("Primero inicia sesión con Google");
+        return;
+      }
+      if (!navigator.onLine) {
+        showToast("Sin conexión a internet para limpiar la nube");
+        return;
+      }
+      if (appConfig.confirmarReset !== false) {
+        const ok = confirm(
+          "¿Seguro que deseas borrar TODOS los datos guardados en la nube (clientes, proveedores, ventas, abonos, gastos y pagos)? Esta acción no se puede deshacer."
+        );
+        if (!ok) return;
+      }
+      if (!window.firebaseSync || typeof window.firebaseSync.clearRemoteAll !== "function") {
+        showToast("La función de nube no está disponible");
+        return;
+      }
+      await window.firebaseSync.clearRemoteAll();
+    });
+
     (async function init() {
       poblarSelectoresCategorias();
       db = await openDB();
@@ -4440,7 +4467,8 @@
       deleteDoc,
       getDoc,
       getDocs,
-      collection
+      collection,
+      writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -4642,6 +4670,53 @@
         } catch (err) {
           console.error("Error al borrar en nube:", err);
           lastSyncError = traducirErrorSync(err);
+          await renderTodo();
+        }
+      },
+      async clearRemoteAll() {
+        if (!currentFirebaseUser || syncInProgress) return;
+        if (!navigator.onLine) {
+          showToast("Sin conexión a internet");
+          return;
+        }
+
+        syncInProgress = true;
+        lastSyncError = "";
+        setSyncStatusText("Borrando datos de la nube...");
+        await renderTodo();
+
+        try {
+          const uid = currentFirebaseUser.uid;
+          for (const storeName of DATA_STORES) {
+            setSyncStatusText(`Limpiando ${storeName} en nube...`);
+            const snap = await withTimeout(
+              getDocs(userCollectionRef(uid, storeName)),
+              STEP_TIMEOUT_MS,
+              `Tiempo agotado leyendo ${storeName} en nube`
+            );
+
+            const docs = snap.docs;
+            for (let i = 0; i < docs.length; i += 400) {
+              const batch = writeBatch(firestoreDb);
+              for (const d of docs.slice(i, i + 400)) {
+                batch.delete(d.ref);
+              }
+              await withTimeout(
+                batch.commit(),
+                STEP_TIMEOUT_MS,
+                `Tiempo agotado borrando ${storeName} en nube`
+              );
+            }
+          }
+
+          lastSyncError = "";
+          showToast("Nube limpiada correctamente");
+        } catch (err) {
+          console.error("Error al limpiar la nube:", err);
+          lastSyncError = traducirErrorSync(err);
+          showToast(lastSyncError);
+        } finally {
+          syncInProgress = false;
           await renderTodo();
         }
       }
