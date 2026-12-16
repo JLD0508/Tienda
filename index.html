@@ -2694,7 +2694,7 @@
           store: "abonos",
           categoriaId: esCierreMismoDia ? (facturaOrig.categoriaId || "venta_general") : "abono_cartera",
           categoriaNombre: esCierreMismoDia
-            ? `Cierre fiado mismo día · ${getNombreCategoriaVenta(facturaOrig.categoriaId)} (suma a contado)`
+            ? `Cierre fiado mismo día · ${getNombreCategoriaVenta(facturaOrig.categoriaId)} (suma a contado y resta de fiado)`
             : a.facturaId
             ? "Abono a factura de otro día"
             : "Abono general de cartera",
@@ -2727,15 +2727,17 @@
         (acc, v) => acc + Number(v.contadoParte ?? (v.tipoPago === "fiado" ? 0 : v.valor) ?? 0),
         0
       );
-      const contadoAbonosMismoDia = movimientos
+      const cierreMismoDiaTotal = movimientos
         .filter((m) => m.store === "abonos" && m.esCierreMismoDia)
         .reduce((acc, m) => acc + Number(m.valor || 0), 0);
-      const contado = contadoVentas + contadoAbonosMismoDia;
+      const contado = contadoVentas + cierreMismoDiaTotal;
 
-      const fiado = ventasMovs.reduce(
+      const fiadoBruto = ventasMovs.reduce(
         (acc, v) => acc + Number(v.fiadoParte ?? (v.tipoPago === "fiado" ? v.valor : 0) ?? 0),
         0
       );
+      const fiado = Math.max(0, fiadoBruto - cierreMismoDiaTotal);
+
       const abonosSum = movimientos
         .filter((m) => m.store === "abonos" && !m.esCierreMismoDia)
         .reduce((acc, m) => acc + Number(m.valor || 0), 0);
@@ -2826,10 +2828,11 @@
         0
       );
       const totalContado = contadoVentas + contadoCierreMismoDia;
-      const totalFiado = ventasFiltradas.reduce(
+      const fiadoBruto = ventasFiltradas.reduce(
         (acc, v) => acc + getDesgloseVenta(v).fiadoParte,
         0
       );
+      const totalFiado = Math.max(0, fiadoBruto - contadoCierreMismoDia);
       const totalVentas = totalContado + totalFiado;
 
       const gananciaBruta = ventasFiltradas.reduce(
@@ -3009,7 +3012,7 @@
         contEl.innerHTML = `
           <div class="summary-row"><span>Cliente</span><strong>${escapeHtml(mapaClientes[item.clienteId] || "Cliente")}</strong></div>
           <div class="summary-row"><span>Aplicación</span><strong>${fac ? `Factura #${fac.numeroFactura}` : "Abono general"}</strong></div>
-          <div class="summary-row"><span>Clasificación en caja</span><strong>${esMismoDia ? "Venta de contado (mismo día)" : "Abono de cartera"}</strong></div>
+          <div class="summary-row"><span>Clasificación en caja</span><strong>${esMismoDia ? "Venta de contado (resta fiado mismo día)" : "Abono de cartera"}</strong></div>
           <div class="summary-row"><span>Valor abonado</span><strong class="amount-pos">+${money(item.valor)}</strong></div>
         `;
       } else if (storeName === "pagos_egresos") {
