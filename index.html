@@ -101,6 +101,11 @@
       color: var(--warning);
     }
 
+    .status-pill.error-pill {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
     main {
       max-width: 640px;
       margin: 0 auto;
@@ -1822,6 +1827,7 @@
 
     let currentFirebaseUser = null;
     let syncInProgress = false;
+    let lastSyncError = "";
 
     let appConfig = {
       id: CONFIG_ID,
@@ -2218,7 +2224,7 @@
       const btnLogout = document.getElementById("btnCerrarSesionGoogle");
       const pill = document.getElementById("pendingSyncBadge");
 
-      pill.classList.remove("syncing", "offline-auth");
+      pill.classList.remove("syncing", "offline-auth", "error-pill");
 
       if (currentFirebaseUser) {
         cuentaEl.textContent = currentFirebaseUser.email || currentFirebaseUser.displayName || "Cuenta conectada";
@@ -2229,6 +2235,10 @@
           pill.textContent = "Sincronizando...";
           pill.classList.add("syncing");
           detalleEl.textContent = "Sincronizando registros con Firestore en segundo plano...";
+        } else if (lastSyncError) {
+          pill.textContent = pendientesCount > 0 ? `Error · ${pendientesCount} pend.` : "Error nube";
+          pill.classList.add("error-pill");
+          detalleEl.textContent = `Aviso: ${lastSyncError}`;
         } else if (!navigator.onLine) {
           pill.textContent = pendientesCount > 0 ? `Sin red · ${pendientesCount} pend.` : "Sin red";
           pill.classList.add("offline-auth");
@@ -2253,7 +2263,9 @@
           pill.textContent = pendientesCount > 0 ? `Local · ${pendientesCount} pend.` : "Local (IndexedDB)";
           pill.classList.add("offline-auth");
         }
-        detalleEl.textContent = "Los datos se guardan en este dispositivo. Inicia sesión con Google para sincronizar en la nube.";
+        detalleEl.textContent = lastSyncError
+          ? `Aviso: ${lastSyncError}`
+          : "Los datos se guardan en este dispositivo. Inicia sesión con Google para sincronizar en la nube.";
       }
     }
 
@@ -4456,6 +4468,33 @@
 
     let syncTimer = null;
     let periodicTimer = null;
+    const SYNC_TIMEOUT_MS = 12000;
+
+    function withTimeout(promise, ms, label = "Tiempo de espera agotado") {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          reject(new Error(label));
+        }, ms);
+        promise.then(
+          (val) => {
+            clearTimeout(timer);
+            resolve(val);
+          },
+          (err) => {
+            clearTimeout(timer);
+            reject(err);
+          }
+        );
+      });
+    }
+
+    function traducirErrorSync(err) {
+      const code = err?.code || "";
+      if (code === "permission-denied") return "Permiso denegado en Firestore (revisa Reglas y sesión).";
+      if (code === "unavailable") return "Servicio de Firestore no disponible o sin red.";
+      if (err?.message && err.message.includes("Tiempo de espera")) return "La conexión tardó demasiado al responder.";
+      return err?.message || "No se pudo completar la sincronización.";
+    }
 
     function userCollectionRef(uid, storeName) {
       return collection(firestoreDb, "usuarios", uid, storeName);
@@ -4518,21 +4557,32 @@
     async function syncNow(silent = false) {
       if (!currentFirebaseUser || syncInProgress) return;
       if (!navigator.onLine) {
+        lastSyncError = "";
         actualizarEstadoCuentaUI();
         if (!silent) showToast("Sin conexión a internet");
         return;
       }
 
       syncInProgress = true;
+      lastSyncError = "";
       actualizarEstadoCuentaUI();
+
       try {
-        await pushLocalPending(currentFirebaseUser.uid);
-        await pullRemoteUpdates(currentFirebaseUser.uid);
+        await withTimeout(
+          (async () => {
+            await pushLocalPending(currentFirebaseUser.uid);
+            await pullRemoteUpdates(currentFirebaseUser.uid);
+          })(),
+          SYNC_TIMEOUT_MS,
+          "Tiempo de espera agotado al sincronizar"
+        );
+        lastSyncError = "";
         await renderTodo();
         if (!silent) showToast("Sincronizado con la nube");
       } catch (err) {
         console.error("Error de sincronización:", err);
-        if (!silent) showToast("No se pudo sincronizar ahora");
+        lastSyncError = traducirErrorSync(err);
+        if (!silent) showToast(lastSyncError);
       } finally {
         syncInProgress = false;
         await renderTodo();
@@ -4549,9 +4599,15 @@
       async deleteRemote(storeName, id) {
         if (!currentFirebaseUser || !navigator.onLine) return;
         try {
-          await deleteDoc(userDocRef(currentFirebaseUser.uid, storeName, id));
+          await withTimeout(
+            deleteDoc(userDocRef(currentFirebaseUser.uid, storeName, id)),
+            SYNC_TIMEOUT_MS,
+            "Tiempo de espera agotado al borrar en nube"
+          );
         } catch (err) {
           console.error("Error al borrar en nube:", err);
+          lastSyncError = traducirErrorSync(err);
+          await renderTodo();
         }
       }
     };
@@ -4560,6 +4616,7 @@
       try {
         await setPersistence(auth, browserLocalPersistence);
         await signInWithPopup(auth, googleProvider);
+        lastSyncError = "";
         showToast("Sesión iniciada con Google");
       } catch (err) {
         if (
@@ -4579,6 +4636,7 @@
     document.getElementById("btnCerrarSesionGoogle").addEventListener("click", async () => {
       try {
         await signOut(auth);
+        lastSyncError = "";
         showToast("Sesión cerrada");
       } catch (err) {
         console.error(err);
