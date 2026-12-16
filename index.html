@@ -2232,9 +2232,11 @@
         btnLogout.classList.remove("hidden");
 
         if (syncInProgress) {
-          pill.textContent = "Sincronizando...";
+          pill.textContent = pendientesCount > 0 ? `Sincronizando (${pendientesCount})...` : "Sincronizando...";
           pill.classList.add("syncing");
-          detalleEl.textContent = "Sincronizando registros con Firestore en segundo plano...";
+          detalleEl.textContent = pendientesCount > 0
+            ? `Subiendo ${pendientesCount} registro(s) pendiente(s) con Firestore...`
+            : "Sincronizando registros con Firestore en segundo plano...";
         } else if (lastSyncError) {
           pill.textContent = pendientesCount > 0 ? `Error · ${pendientesCount} pend.` : "Error nube";
           pill.classList.add("error-pill");
@@ -4468,7 +4470,7 @@
 
     let syncTimer = null;
     let periodicTimer = null;
-    const SYNC_TIMEOUT_MS = 12000;
+    const SYNC_TIMEOUT_MS = 25000;
 
     function withTimeout(promise, ms, label = "Tiempo de espera agotado") {
       return new Promise((resolve, reject) => {
@@ -4505,16 +4507,19 @@
     }
 
     async function pushLocalPending(uid) {
-      for (const storeName of DATA_STORES) {
-        const items = await getAllItems(storeName);
-        for (const item of items) {
-          if (item.sincronizado === false) {
-            const payload = { ...item, sincronizado: true };
-            await setDoc(userDocRef(uid, storeName, item.id), payload, { merge: true });
-            await putLocalOnly(storeName, payload);
-          }
-        }
-      }
+      await Promise.all(
+        DATA_STORES.map(async (storeName) => {
+          const items = await getAllItems(storeName);
+          const pendientes = items.filter((item) => item.sincronizado === false);
+          await Promise.all(
+            pendientes.map(async (item) => {
+              const payload = { ...item, sincronizado: true };
+              await setDoc(userDocRef(uid, storeName, item.id), payload, { merge: true });
+              await putLocalOnly(storeName, payload);
+            })
+          );
+        })
+      );
 
       const localCfg = await getItem("config", CONFIG_ID);
       if (localCfg) {
@@ -4536,22 +4541,26 @@
     }
 
     async function pullRemoteUpdates(uid) {
-      for (const storeName of DATA_STORES) {
-        const snap = await getDocs(userCollectionRef(uid, storeName));
-        for (const docSnap of snap.docs) {
-          const remoteItem = docSnap.data();
-          if (!remoteItem || !remoteItem.id) continue;
-          const localItem = await getItem(storeName, remoteItem.id);
-          if (!localItem) {
-            await putLocalOnly(storeName, { ...remoteItem, sincronizado: true });
-          } else if (
-            localItem.sincronizado !== false &&
-            (remoteItem.updatedAt || 0) > (localItem.updatedAt || 0)
-          ) {
-            await putLocalOnly(storeName, { ...remoteItem, sincronizado: true });
-          }
-        }
-      }
+      await Promise.all(
+        DATA_STORES.map(async (storeName) => {
+          const snap = await getDocs(userCollectionRef(uid, storeName));
+          await Promise.all(
+            snap.docs.map(async (docSnap) => {
+              const remoteItem = docSnap.data();
+              if (!remoteItem || !remoteItem.id) return;
+              const localItem = await getItem(storeName, remoteItem.id);
+              if (!localItem) {
+                await putLocalOnly(storeName, { ...remoteItem, sincronizado: true });
+              } else if (
+                localItem.sincronizado !== false &&
+                (remoteItem.updatedAt || 0) > (localItem.updatedAt || 0)
+              ) {
+                await putLocalOnly(storeName, { ...remoteItem, sincronizado: true });
+              }
+            })
+          );
+        })
+      );
     }
 
     async function syncNow(silent = false) {
@@ -4565,7 +4574,7 @@
 
       syncInProgress = true;
       lastSyncError = "";
-      actualizarEstadoCuentaUI();
+      await renderTodo();
 
       try {
         await withTimeout(
