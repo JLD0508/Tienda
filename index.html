@@ -87,6 +87,18 @@
       color: var(--success);
       font-weight: 600;
       white-space: nowrap;
+      border: none;
+      cursor: pointer;
+    }
+
+    .status-pill.syncing {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .status-pill.offline-auth {
+      background: var(--warning-soft);
+      color: var(--warning);
     }
 
     main {
@@ -116,6 +128,20 @@
     .card h2, .card h3 {
       margin: 0 0 12px 0;
       font-size: 1.03rem;
+    }
+
+    .account-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .account-email {
+      font-weight: 700;
+      font-size: 0.95rem;
+      word-break: break-all;
     }
 
     .balance-toolbar {
@@ -960,7 +986,7 @@
 <body>
   <header>
     <h1 id="headerTitle">Tienda La Nueva</h1>
-    <span class="status-pill" id="pendingSyncBadge">Local (IndexedDB)</span>
+    <button type="button" class="status-pill" id="pendingSyncBadge" onclick="abrirSeccionGestion('config')">Local (IndexedDB)</button>
   </header>
 
   <main>
@@ -1308,6 +1334,20 @@
 
       <!-- SUBSECCIÓN GESTIÓN: CONFIGURACIÓN -->
       <div id="gtab-config" class="hidden">
+        <div class="card">
+          <h2>Cuenta y nube (Firebase)</h2>
+          <div class="account-box">
+            <div class="meta" style="margin-top: 0;">Estado de sesión</div>
+            <div class="account-email" id="cuentaUsuarioTexto">Sin sesión iniciada (solo local)</div>
+            <div class="meta" id="estadoSyncDetalle">Los datos se guardan en este dispositivo. Inicia sesión con Google para respaldar en la nube.</div>
+          </div>
+          <div class="grid-2" id="accionesCuentaSesion">
+            <button type="button" class="btn btn-primary" id="btnIniciarSesionGoogle">Iniciar con Google</button>
+            <button type="button" class="btn btn-secondary" id="btnSincronizarAhora">Sincronizar ahora</button>
+          </div>
+          <button type="button" class="btn btn-danger hidden" id="btnCerrarSesionGoogle" style="margin-top: 10px;">Cerrar sesión</button>
+        </div>
+
         <div class="card">
           <h2>Parámetros de la tienda y ganancia</h2>
           <form id="formConfig">
@@ -1753,6 +1793,7 @@
     const DB_NAME = "TiendaLaNuevaDB";
     const DB_VERSION = 7;
     const STORES = ["clientes", "proveedores", "ventas", "abonos", "egresos", "pagos_egresos", "config"];
+    const DATA_STORES = ["clientes", "proveedores", "ventas", "abonos", "egresos", "pagos_egresos"];
     const CONFIG_ID = "app_config";
 
     const CATEGORIAS_VENTA = [
@@ -1778,6 +1819,9 @@
     let gestionTabActiva = null;
     let editandoMovimiento = null;
     let topeAbonoActual = 0;
+
+    let currentFirebaseUser = null;
+    let syncInProgress = false;
 
     let appConfig = {
       id: CONFIG_ID,
@@ -2024,7 +2068,7 @@
       });
     }
 
-    function putItem(storeName, item) {
+    function putLocalOnly(storeName, item) {
       return new Promise((resolve, reject) => {
         const tx = db.transaction(storeName, "readwrite");
         tx.objectStore(storeName).put(item);
@@ -2033,13 +2077,29 @@
       });
     }
 
-    function deleteItem(storeName, id) {
-      return new Promise((resolve, reject) => {
+    async function putItem(storeName, item) {
+      const record = {
+        ...item,
+        updatedAt: item.updatedAt || Date.now(),
+        sincronizado: false
+      };
+      await putLocalOnly(storeName, record);
+      if (window.firebaseSync && typeof window.firebaseSync.scheduleSync === "function") {
+        window.firebaseSync.scheduleSync();
+      }
+      return record;
+    }
+
+    async function deleteItem(storeName, id) {
+      await new Promise((resolve, reject) => {
         const tx = db.transaction(storeName, "readwrite");
         tx.objectStore(storeName).delete(id);
         tx.oncomplete = () => resolve();
         tx.onerror = (e) => reject(e.target.error);
       });
+      if (window.firebaseSync && typeof window.firebaseSync.deleteRemote === "function") {
+        await window.firebaseSync.deleteRemote(storeName, id);
+      }
     }
 
     function getItem(storeName, id) {
@@ -2062,9 +2122,8 @@
 
     function clearDataStores() {
       return new Promise((resolve, reject) => {
-        const dataStores = ["clientes", "proveedores", "ventas", "abonos", "egresos", "pagos_egresos"];
-        const tx = db.transaction(dataStores, "readwrite");
-        for (const storeName of dataStores) {
+        const tx = db.transaction(DATA_STORES, "readwrite");
+        for (const storeName of DATA_STORES) {
           tx.objectStore(storeName).clear();
         }
         tx.oncomplete = () => resolve();
@@ -2150,6 +2209,52 @@
       document.getElementById("cfgGananciaMedicamentos").value = getPctGananciaVenta("medicamentos");
 
       setTipoPago(appConfig.defaultPago || "contado");
+    }
+
+    function actualizarEstadoCuentaUI(pendientesCount = 0) {
+      const cuentaEl = document.getElementById("cuentaUsuarioTexto");
+      const detalleEl = document.getElementById("estadoSyncDetalle");
+      const btnLogin = document.getElementById("btnIniciarSesionGoogle");
+      const btnLogout = document.getElementById("btnCerrarSesionGoogle");
+      const pill = document.getElementById("pendingSyncBadge");
+
+      pill.classList.remove("syncing", "offline-auth");
+
+      if (currentFirebaseUser) {
+        cuentaEl.textContent = currentFirebaseUser.email || currentFirebaseUser.displayName || "Cuenta conectada";
+        btnLogin.classList.add("hidden");
+        btnLogout.classList.remove("hidden");
+
+        if (syncInProgress) {
+          pill.textContent = "Sincronizando...";
+          pill.classList.add("syncing");
+          detalleEl.textContent = "Sincronizando registros con Firestore en segundo plano...";
+        } else if (!navigator.onLine) {
+          pill.textContent = pendientesCount > 0 ? `Sin red · ${pendientesCount} pend.` : "Sin red";
+          pill.classList.add("offline-auth");
+          detalleEl.textContent = "Sin conexión a internet. Tus datos están seguros en este teléfono y subirán al reconectar.";
+        } else if (pendientesCount > 0) {
+          pill.textContent = `Nube · ${pendientesCount} pend.`;
+          pill.classList.add("syncing");
+          detalleEl.textContent = `Sesión activa · ${pendientesCount} cambio(s) pendiente(s) por subir.`;
+        } else {
+          pill.textContent = "Nube al día";
+          detalleEl.textContent = "Sesión activa y respaldada en Firebase Firestore.";
+        }
+      } else {
+        cuentaEl.textContent = "Sin sesión iniciada (solo local)";
+        btnLogin.classList.remove("hidden");
+        btnLogout.classList.add("hidden");
+
+        if (syncInProgress) {
+          pill.textContent = "Conectando...";
+          pill.classList.add("syncing");
+        } else {
+          pill.textContent = pendientesCount > 0 ? `Local · ${pendientesCount} pend.` : "Local (IndexedDB)";
+          pill.classList.add("offline-auth");
+        }
+        detalleEl.textContent = "Los datos se guardan en este dispositivo. Inicia sesión con Google para sincronizar en la nube.";
+      }
     }
 
     function calcularEstadoFacturasCliente(clienteId, ventas, abonos) {
@@ -3088,8 +3193,7 @@
       const pendientesSync = [...clientes, ...proveedores, ...ventas, ...abonos, ...egresos, ...pagosEgresos].filter(
         (x) => x.sincronizado === false
       ).length;
-      document.getElementById("pendingSyncBadge").textContent =
-        pendientesSync > 0 ? `Local · ${pendientesSync} sin nube` : "Local al día";
+      actualizarEstadoCuentaUI(pendientesSync);
 
       const todosMovs = construirMovimientos(ventas, abonos, egresos, pagosEgresos, mapaClientes, mapaProveedores);
 
@@ -3695,9 +3799,7 @@
         ...previo,
         nombre,
         telefono: document.getElementById("editContactoTelefono").value.trim(),
-        nota: document.getElementById("editContactoNota").value.trim(),
-        updatedAt: Date.now(),
-        sincronizado: false
+        nota: document.getElementById("editContactoNota").value.trim()
       });
 
       document.getElementById("formEditarContactoDetalle").classList.add("hidden");
@@ -3836,9 +3938,7 @@
           valor,
           observacion,
           tipoPago: tipoPagoActual,
-          clienteId,
-          updatedAt: Date.now(),
-          sincronizado: false
+          clienteId
         });
         cerrarPaneles();
         showToast("Venta actualizada");
@@ -3945,9 +4045,7 @@
           ...previo,
           clienteId,
           facturaId,
-          valor,
-          updatedAt: Date.now(),
-          sincronizado: false
+          valor
         });
         cerrarPaneles();
         showToast("Abono actualizado");
@@ -4054,9 +4152,7 @@
       await putItem("egresos", {
         ...egresoAbonoProveedorActual,
         estadoPago: quedaSaldo ? "pendiente" : "pagado",
-        pagosPosteriores: info.pagosPosteriores + extra,
-        updatedAt: Date.now(),
-        sincronizado: false
+        pagosPosteriores: info.pagosPosteriores + extra
       });
 
       const idReg = egresoAbonoProveedorActual.id;
@@ -4133,9 +4229,7 @@
           observacion,
           estadoPago: estadoEditado,
           abonoInicial: abonoGuardado,
-          pagosPosteriores: sumaPagosPost,
-          updatedAt: Date.now(),
-          sincronizado: false
+          pagosPosteriores: sumaPagosPost
         });
         cerrarPaneles();
         showToast("Registro actualizado");
@@ -4277,7 +4371,7 @@
         const text = await file.text();
         const parsed = JSON.parse(text);
         const src = parsed.data || parsed;
-        for (const storeName of ["clientes", "proveedores", "ventas", "abonos", "egresos", "pagos_egresos"]) {
+        for (const storeName of DATA_STORES) {
           const items = Array.isArray(src[storeName]) ? src[storeName] : [];
           for (const item of items) {
             if (item && item.id) {
@@ -4320,6 +4414,212 @@
       db = await openDB();
       await cargarConfig();
       await renderTodo();
+    })();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      signOut,
+      onAuthStateChanged,
+      setPersistence,
+      browserLocalPersistence
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      deleteDoc,
+      getDoc,
+      getDocs,
+      collection
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBRQkiMptyPSNFJm1D_t5JMquzmyBj0ttQ",
+      authDomain: "tienda-la-nueva.firebaseapp.com",
+      projectId: "tienda-la-nueva",
+      storageBucket: "tienda-la-nueva.firebasestorage.app",
+      messagingSenderId: "770521036451",
+      appId: "1:770521036451:web:d900358b41e73ba3b0b116"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const firestoreDb = getFirestore(app);
+    const googleProvider = new GoogleAuthProvider();
+
+    let syncTimer = null;
+    let periodicTimer = null;
+
+    function userCollectionRef(uid, storeName) {
+      return collection(firestoreDb, "usuarios", uid, storeName);
+    }
+
+    function userDocRef(uid, storeName, docId) {
+      return doc(firestoreDb, "usuarios", uid, storeName, docId);
+    }
+
+    async function pushLocalPending(uid) {
+      for (const storeName of DATA_STORES) {
+        const items = await getAllItems(storeName);
+        for (const item of items) {
+          if (item.sincronizado === false) {
+            const payload = { ...item, sincronizado: true };
+            await setDoc(userDocRef(uid, storeName, item.id), payload, { merge: true });
+            await putLocalOnly(storeName, payload);
+          }
+        }
+      }
+
+      const localCfg = await getItem("config", CONFIG_ID);
+      if (localCfg) {
+        if (localCfg.sincronizado === false) {
+          const cfgPayload = { ...localCfg, sincronizado: true };
+          await setDoc(userDocRef(uid, "config", CONFIG_ID), cfgPayload, { merge: true });
+          await putLocalOnly("config", cfgPayload);
+        } else {
+          const remoteCfgSnap = await getDoc(userDocRef(uid, "config", CONFIG_ID));
+          if (remoteCfgSnap.exists()) {
+            const remoteCfg = remoteCfgSnap.data();
+            if ((remoteCfg.updatedAt || 0) > (localCfg.updatedAt || 0)) {
+              await putLocalOnly("config", { ...remoteCfg, sincronizado: true });
+              await cargarConfig();
+            }
+          }
+        }
+      }
+    }
+
+    async function pullRemoteUpdates(uid) {
+      for (const storeName of DATA_STORES) {
+        const snap = await getDocs(userCollectionRef(uid, storeName));
+        for (const docSnap of snap.docs) {
+          const remoteItem = docSnap.data();
+          if (!remoteItem || !remoteItem.id) continue;
+          const localItem = await getItem(storeName, remoteItem.id);
+          if (!localItem) {
+            await putLocalOnly(storeName, { ...remoteItem, sincronizado: true });
+          } else if (
+            localItem.sincronizado !== false &&
+            (remoteItem.updatedAt || 0) > (localItem.updatedAt || 0)
+          ) {
+            await putLocalOnly(storeName, { ...remoteItem, sincronizado: true });
+          }
+        }
+      }
+    }
+
+    async function syncNow(silent = false) {
+      if (!currentFirebaseUser || syncInProgress) return;
+      if (!navigator.onLine) {
+        actualizarEstadoCuentaUI();
+        if (!silent) showToast("Sin conexión a internet");
+        return;
+      }
+
+      syncInProgress = true;
+      actualizarEstadoCuentaUI();
+      try {
+        await pushLocalPending(currentFirebaseUser.uid);
+        await pullRemoteUpdates(currentFirebaseUser.uid);
+        await renderTodo();
+        if (!silent) showToast("Sincronizado con la nube");
+      } catch (err) {
+        console.error("Error de sincronización:", err);
+        if (!silent) showToast("No se pudo sincronizar ahora");
+      } finally {
+        syncInProgress = false;
+        await renderTodo();
+      }
+    }
+
+    window.firebaseSync = {
+      scheduleSync() {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => {
+          syncNow(true);
+        }, 1200);
+      },
+      async deleteRemote(storeName, id) {
+        if (!currentFirebaseUser || !navigator.onLine) return;
+        try {
+          await deleteDoc(userDocRef(currentFirebaseUser.uid, storeName, id));
+        } catch (err) {
+          console.error("Error al borrar en nube:", err);
+        }
+      }
+    };
+
+    document.getElementById("btnIniciarSesionGoogle").addEventListener("click", async () => {
+      try {
+        await setPersistence(auth, browserLocalPersistence);
+        await signInWithPopup(auth, googleProvider);
+        showToast("Sesión iniciada con Google");
+      } catch (err) {
+        if (
+          err?.code === "auth/popup-blocked" ||
+          err?.code === "auth/operation-not-supported-in-this-environment"
+        ) {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        }
+        if (err?.code !== "auth/popup-closed-by-user") {
+          console.error(err);
+          showToast("No se pudo iniciar sesión con Google");
+        }
+      }
+    });
+
+    document.getElementById("btnCerrarSesionGoogle").addEventListener("click", async () => {
+      try {
+        await signOut(auth);
+        showToast("Sesión cerrada");
+      } catch (err) {
+        console.error(err);
+        showToast("Error al cerrar sesión");
+      }
+    });
+
+    document.getElementById("btnSincronizarAhora").addEventListener("click", async () => {
+      if (!currentFirebaseUser) {
+        showToast("Primero inicia sesión con Google");
+        return;
+      }
+      await syncNow(false);
+    });
+
+    window.addEventListener("online", () => {
+      if (currentFirebaseUser) {
+        syncNow(true);
+      }
+    });
+
+    (async function initAuth() {
+      try {
+        await setPersistence(auth, browserLocalPersistence);
+        await getRedirectResult(auth);
+      } catch (e) {
+        console.warn("Redirect result:", e);
+      }
+
+      onAuthStateChanged(auth, async (user) => {
+        currentFirebaseUser = user || null;
+        actualizarEstadoCuentaUI();
+
+        clearInterval(periodicTimer);
+        if (currentFirebaseUser) {
+          await syncNow(true);
+          periodicTimer = setInterval(() => {
+            syncNow(true);
+          }, 60000);
+        }
+      });
     })();
   </script>
 </body>
