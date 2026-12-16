@@ -2235,7 +2235,7 @@
           pill.textContent = pendientesCount > 0 ? `Sincronizando (${pendientesCount})...` : "Sincronizando...";
           pill.classList.add("syncing");
           detalleEl.textContent = pendientesCount > 0
-            ? `Subiendo ${pendientesCount} registro(s) pendiente(s) con Firestore...`
+            ? `Subiendo ${pendientesCount} registro(s) pendiente(s) en lotes de 5 con Firestore...`
             : "Sincronizando registros con Firestore en segundo plano...";
         } else if (lastSyncError) {
           pill.textContent = pendientesCount > 0 ? `Error · ${pendientesCount} pend.` : "Error nube";
@@ -4445,7 +4445,7 @@
       browserLocalPersistence
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
     import {
-      getFirestore,
+      initializeFirestore,
       doc,
       setDoc,
       deleteDoc,
@@ -4465,12 +4465,15 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const firestoreDb = getFirestore(app);
+    const firestoreDb = initializeFirestore(app, {
+      experimentalForceLongPolling: true
+    });
     const googleProvider = new GoogleAuthProvider();
 
     let syncTimer = null;
     let periodicTimer = null;
     const SYNC_TIMEOUT_MS = 25000;
+    const BATCH_SIZE = 5;
 
     function withTimeout(promise, ms, label = "Tiempo de espera agotado") {
       return new Promise((resolve, reject) => {
@@ -4507,19 +4510,26 @@
     }
 
     async function pushLocalPending(uid) {
-      await Promise.all(
-        DATA_STORES.map(async (storeName) => {
-          const items = await getAllItems(storeName);
-          const pendientes = items.filter((item) => item.sincronizado === false);
-          await Promise.all(
-            pendientes.map(async (item) => {
-              const payload = { ...item, sincronizado: true };
-              await setDoc(userDocRef(uid, storeName, item.id), payload, { merge: true });
-              await putLocalOnly(storeName, payload);
-            })
-          );
-        })
-      );
+      const colaPendientes = [];
+      for (const storeName of DATA_STORES) {
+        const items = await getAllItems(storeName);
+        for (const item of items) {
+          if (item.sincronizado === false) {
+            colaPendientes.push({ storeName, item });
+          }
+        }
+      }
+
+      for (let i = 0; i < colaPendientes.length; i += BATCH_SIZE) {
+        const lote = colaPendientes.slice(i, i + BATCH_SIZE);
+        await Promise.all(
+          lote.map(async ({ storeName, item }) => {
+            const payload = { ...item, sincronizado: true };
+            await setDoc(userDocRef(uid, storeName, item.id), payload, { merge: true });
+            await putLocalOnly(storeName, payload);
+          })
+        );
+      }
 
       const localCfg = await getItem("config", CONFIG_ID);
       if (localCfg) {
@@ -4541,11 +4551,12 @@
     }
 
     async function pullRemoteUpdates(uid) {
-      await Promise.all(
-        DATA_STORES.map(async (storeName) => {
-          const snap = await getDocs(userCollectionRef(uid, storeName));
+      for (const storeName of DATA_STORES) {
+        const snap = await getDocs(userCollectionRef(uid, storeName));
+        for (let i = 0; i < snap.docs.length; i += BATCH_SIZE) {
+          const loteDocs = snap.docs.slice(i, i + BATCH_SIZE);
           await Promise.all(
-            snap.docs.map(async (docSnap) => {
+            loteDocs.map(async (docSnap) => {
               const remoteItem = docSnap.data();
               if (!remoteItem || !remoteItem.id) return;
               const localItem = await getItem(storeName, remoteItem.id);
@@ -4559,8 +4570,8 @@
               }
             })
           );
-        })
-      );
+        }
+      }
     }
 
     async function syncNow(silent = false) {
@@ -4623,7 +4634,6 @@
 
     document.getElementById("btnIniciarSesionGoogle").addEventListener("click", async () => {
       try {
-        await setPersistence(auth, browserLocalPersistence);
         await signInWithPopup(auth, googleProvider);
         lastSyncError = "";
         showToast("Sesión iniciada con Google");
