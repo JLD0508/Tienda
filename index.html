@@ -363,6 +363,21 @@
       box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
     }
 
+    .stat.touch-stat {
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .stat.touch-stat:active {
+      transform: scale(0.98);
+    }
+
+    .stat.touch-stat.active-filter {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 2px rgba(27, 110, 243, 0.16);
+    }
+
     .stat .label {
       font-size: 0.79rem;
       color: var(--muted);
@@ -460,6 +475,20 @@
       color: var(--text);
       margin-bottom: 12px;
       transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    input.calc-input {
+      font-weight: 800;
+      font-size: 1.12rem;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      background: #fafbfd;
+    }
+
+    input.calc-input.calc-active {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+      background: #fff;
     }
 
     input:focus, select:focus {
@@ -865,6 +894,7 @@
       flex: 1;
       overflow-y: auto;
       padding: 16px;
+      padding-bottom: 340px;
       max-width: 640px;
       width: 100%;
       margin: 0 auto;
@@ -925,6 +955,87 @@
       border-bottom: none;
     }
 
+    /* Teclado numérico tipo calculadora en WebView */
+    .calc-keypad {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--card);
+      border-top: 1.5px solid var(--border);
+      box-shadow: 0 -10px 28px rgba(16, 24, 40, 0.16);
+      z-index: 95;
+      padding: 10px 12px 14px 12px;
+      animation: panelSlideUp 0.14s ease-out;
+    }
+
+    .calc-keypad-inner {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .calc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      padding: 0 2px;
+    }
+
+    .calc-target-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .calc-preview {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .calc-key {
+      min-height: 50px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 11px;
+      font-size: 1.18rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.06s ease, background 0.1s ease;
+    }
+
+    .calc-key:active {
+      transform: scale(0.96);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .calc-key.key-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: transparent;
+      font-size: 0.96rem;
+    }
+
+    .calc-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 8px;
+    }
+
     .toast {
       position: fixed;
       bottom: 84px;
@@ -939,7 +1050,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease;
-      z-index: 80;
+      z-index: 100;
       max-width: 92%;
       text-align: center;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
@@ -1024,7 +1135,7 @@
 
       <div class="card">
         <div class="row-flex" style="justify-content: space-between; margin-bottom: 10px;">
-          <h3 style="margin: 0;">Deudores pendientes rápido</h3>
+          <h3 style="margin: 0;">Deudores pendientes rápido (FIFO)</h3>
           <button type="button" class="btn btn-secondary btn-action" onclick="cambiarVista('deudas')">Ver todos</button>
         </div>
         <div id="inicioDeudoresRapidos"></div>
@@ -1098,10 +1209,11 @@
           </button>
         </div>
 
+        <div class="meta" style="margin-top: -2px; margin-bottom: 8px;">Toca una tarjeta para filtrar las operaciones. Toca de nuevo para quitar el filtro.</div>
         <div class="grid-2" id="tarjetasResumenBalance"></div>
       </div>
 
-      <div class="card">
+      <div class="card" id="cardMovimientosBalance">
         <h3>Movimientos</h3>
         <input type="text" id="buscarMovsBalance" placeholder="Buscar por nombre, concepto u observación..." />
         <div id="listaBalanceMovs"></div>
@@ -1123,7 +1235,7 @@
         <div class="debt-hero-card">
           <div>
             <div class="debt-hero-total amount-pos" id="heroTotalPorCobrar">$0</div>
-            <div class="debt-hero-sub" id="heroSubPorCobrar">0 Clientes</div>
+            <div class="debt-hero-sub" id="heroSubPorCobrar">0 Clientes · Orden FIFO</div>
           </div>
           <span class="count-bubble" id="badgeCountPorCobrar">0</span>
         </div>
@@ -1136,7 +1248,7 @@
         <div class="debt-hero-card">
           <div>
             <div class="debt-hero-total amount-neg" id="heroTotalPorPagar">$0</div>
-            <div class="debt-hero-sub" id="heroSubPorPagar">0 Proveedores / Cuentas</div>
+            <div class="debt-hero-sub" id="heroSubPorPagar">0 Proveedores / Cuentas · Orden FIFO</div>
           </div>
           <span class="count-bubble danger" id="badgeCountPorPagar">0</span>
         </div>
@@ -1224,11 +1336,11 @@
             <div>
               <label for="filtroStatsPeriodo">Periodo</label>
               <select id="filtroStatsPeriodo">
-                <option value="todo">Todo el historial</option>
-                <option value="hoy">Hoy</option>
+                <option value="hoy" selected>Hoy</option>
                 <option value="ayer">Ayer</option>
                 <option value="semana">Últimos 7 días</option>
                 <option value="mes">Este mes</option>
+                <option value="todo">Todo el historial</option>
               </select>
             </div>
             <div>
@@ -1374,21 +1486,21 @@
             </div>
 
             <label for="cfgGananciaGeneral">% Ganancia general por defecto</label>
-            <input type="number" id="cfgGananciaGeneral" inputmode="decimal" min="0" max="100" step="0.1" required />
+            <input type="number" class="calc-input" id="cfgGananciaGeneral" inputmode="none" readonly min="0" max="100" step="0.1" required />
 
             <div class="grid-2">
               <div>
                 <label for="cfgGananciaGeneralCat">% Venta general</label>
-                <input type="number" id="cfgGananciaGeneralCat" inputmode="decimal" min="0" max="100" step="0.1" required />
+                <input type="number" class="calc-input" id="cfgGananciaGeneralCat" inputmode="none" readonly min="0" max="100" step="0.1" required />
               </div>
               <div>
                 <label for="cfgGananciaBebidas">% Gaseosas / Alcohol</label>
-                <input type="number" id="cfgGananciaBebidas" inputmode="decimal" min="0" max="100" step="0.1" required />
+                <input type="number" class="calc-input" id="cfgGananciaBebidas" inputmode="none" readonly min="0" max="100" step="0.1" required />
               </div>
             </div>
 
             <label for="cfgGananciaMedicamentos">% Ganancia medicamentos</label>
-            <input type="number" id="cfgGananciaMedicamentos" inputmode="decimal" min="0" max="100" step="0.1" required />
+            <input type="number" class="calc-input" id="cfgGananciaMedicamentos" inputmode="none" readonly min="0" max="100" step="0.1" required />
 
             <div class="checkbox-row">
               <input type="checkbox" id="cfgConfirmarReset" checked />
@@ -1516,6 +1628,8 @@
           </div>
         </div>
 
+        <button type="button" class="btn btn-primary hidden" id="btnAbonarProveedorDesdeDetalle" style="margin-bottom: 14px;">Registrar pago / abono pendiente</button>
+
         <div class="card">
           <h3>Compras y gastos registrados con este proveedor</h3>
           <div class="meta" style="margin-top: -6px; margin-bottom: 8px;">Toca un registro para ver su detalle, abonar saldo pendiente, editar o borrar.</div>
@@ -1544,7 +1658,7 @@
           <select id="ventaCategoria" required></select>
 
           <label for="ventaValor">Valor total de la venta</label>
-          <input type="number" id="ventaValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 7000" required />
+          <input type="number" class="calc-input" id="ventaValor" inputmode="none" readonly min="1" step="any" placeholder="Toca para abrir teclado..." required />
           <div class="quick-chips" data-target="ventaValor">
             <button type="button" class="chip-btn" data-add="1000">+$1.000</button>
             <button type="button" class="chip-btn" data-add="2000">+$2.000</button>
@@ -1585,7 +1699,7 @@
 
             <div id="bloqueAbonoInicialVenta">
               <label for="ventaAbonoInicial">Abono / pago recibido hoy (opcional · suma a contado y el resto queda fiado)</label>
-              <input type="number" id="ventaAbonoInicial" inputmode="numeric" min="0" step="any" placeholder="Ej. 5000 (si paga una parte hoy)" />
+              <input type="number" class="calc-input" id="ventaAbonoInicial" inputmode="none" readonly min="0" step="any" placeholder="Toca para abrir teclado..." />
             </div>
           </div>
 
@@ -1641,7 +1755,7 @@
           <input type="text" id="egresoConcepto" placeholder="Ej. Pedido gaseosas, hielo, aseo..." />
 
           <label for="egresoValor">Valor total del gasto / compra</label>
-          <input type="number" id="egresoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 50000" required />
+          <input type="number" class="calc-input" id="egresoValor" inputmode="none" readonly min="1" step="any" placeholder="Toca para abrir teclado..." required />
           <div class="quick-chips" data-target="egresoValor">
             <button type="button" class="chip-btn" data-add="5000">+$5.000</button>
             <button type="button" class="chip-btn" data-add="10000">+$10.000</button>
@@ -1658,7 +1772,7 @@
 
           <div id="bloqueAbonoProveedorGasto" class="hidden">
             <label for="egresoAbonoProveedor">Abono inicial hoy (opcional · si dejas 0 queda todo pendiente)</label>
-            <input type="number" id="egresoAbonoProveedor" inputmode="numeric" min="0" step="any" placeholder="Ej. 20000 (si abonas una parte hoy)" />
+            <input type="number" class="calc-input" id="egresoAbonoProveedor" inputmode="none" readonly min="0" step="any" placeholder="Toca para abrir teclado..." />
           </div>
 
           <label for="egresoObservacion">Observación / detalle (opcional)</label>
@@ -1701,7 +1815,7 @@
           </div>
 
           <label for="abonoValor">Valor del abono</label>
-          <input type="number" id="abonoValor" inputmode="numeric" min="1" step="any" placeholder="Ej. 5000" required />
+          <input type="number" class="calc-input" id="abonoValor" inputmode="none" readonly min="1" step="any" placeholder="Toca para abrir teclado..." required />
 
           <button type="submit" class="btn btn-primary" id="btnSubmitAbono">Revisar y confirmar abono</button>
         </form>
@@ -1760,12 +1874,40 @@
       </div>
       <form id="formAbonoProveedor">
         <label for="inputAbonoProveedorMonto">Monto a pagar / abonar hoy</label>
-        <input type="number" id="inputAbonoProveedorMonto" inputmode="numeric" min="1" step="any" required />
+        <input type="number" class="calc-input" id="inputAbonoProveedorMonto" inputmode="none" readonly min="1" step="any" required />
         <div class="grid-2">
           <button type="button" class="btn btn-secondary" id="btnCancelarAbonoProveedor">Cancelar</button>
           <button type="submit" class="btn btn-primary">Guardar pago</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Teclado numérico tipo calculadora en pantalla -->
+  <div id="calcKeypad" class="calc-keypad hidden" role="region" aria-label="Teclado numérico">
+    <div class="calc-keypad-inner">
+      <div class="calc-header">
+        <span class="calc-target-label" id="calcTargetLabel">Valor</span>
+        <span class="calc-preview" id="calcPreview">$0</span>
+      </div>
+      <div class="calc-grid">
+        <button type="button" class="calc-key" data-digit="1">1</button>
+        <button type="button" class="calc-key" data-digit="2">2</button>
+        <button type="button" class="calc-key" data-digit="3">3</button>
+        <button type="button" class="calc-key" data-digit="4">4</button>
+        <button type="button" class="calc-key" data-digit="5">5</button>
+        <button type="button" class="calc-key" data-digit="6">6</button>
+        <button type="button" class="calc-key" data-digit="7">7</button>
+        <button type="button" class="calc-key" data-digit="8">8</button>
+        <button type="button" class="calc-key" data-digit="9">9</button>
+        <button type="button" class="calc-key" data-digit="00">00</button>
+        <button type="button" class="calc-key" data-digit="0">0</button>
+        <button type="button" class="calc-key key-danger" data-action="backspace">⌫</button>
+      </div>
+      <div class="calc-actions">
+        <button type="button" class="calc-key key-danger" data-action="clear">Limpiar</button>
+        <button type="button" class="btn btn-primary" data-action="done">Listo</button>
+      </div>
     </div>
   </div>
 
@@ -1806,6 +1948,26 @@
       { id: "operacion_varios", nombre: "Operación / Varios" }
     ];
 
+    const CALC_FIELD_LABELS = {
+      ventaValor: "Valor de la venta",
+      ventaAbonoInicial: "Abono inicial hoy",
+      egresoValor: "Valor del gasto / compra",
+      egresoAbonoProveedor: "Abono inicial proveedor",
+      abonoValor: "Valor del abono",
+      inputAbonoProveedorMonto: "Monto a pagar hoy",
+      cfgGananciaGeneral: "% Ganancia general",
+      cfgGananciaGeneralCat: "% Venta general",
+      cfgGananciaBebidas: "% Gaseosas / Alcohol",
+      cfgGananciaMedicamentos: "% Ganancia medicamentos"
+    };
+
+    const CALC_PERCENT_FIELDS = new Set([
+      "cfgGananciaGeneral",
+      "cfgGananciaGeneralCat",
+      "cfgGananciaBebidas",
+      "cfgGananciaMedicamentos"
+    ]);
+
     let db = null;
     let tipoPagoActual = "contado";
     let estadoPagoGastoActual = "pagado";
@@ -1816,6 +1978,7 @@
     let gestionTabActiva = null;
     let editandoMovimiento = null;
     let topeAbonoActual = 0;
+    let activeCalcInput = null;
 
     let currentFirebaseUser = null;
     let syncInProgress = false;
@@ -1871,6 +2034,90 @@
         a.getMonth() === b.getMonth() &&
         a.getDate() === b.getDate()
       );
+    }
+
+    /* --- Teclado numérico en pantalla (12 dígitos + 00) --- */
+    function actualizarPreviewCalculadora(inputEl) {
+      if (!inputEl) return;
+      const raw = String(inputEl.value || "");
+      const previewEl = document.getElementById("calcPreview");
+      if (CALC_PERCENT_FIELDS.has(inputEl.id)) {
+        previewEl.textContent = `${raw || "0"}%`;
+      } else {
+        previewEl.textContent = money(Number(raw || 0));
+      }
+    }
+
+    function abrirCalculadoraParaInput(inputEl) {
+      if (!inputEl) return;
+      if (activeCalcInput && activeCalcInput !== inputEl) {
+        activeCalcInput.classList.remove("calc-active");
+      }
+      activeCalcInput = inputEl;
+      activeCalcInput.classList.add("calc-active");
+      document.getElementById("calcTargetLabel").textContent =
+        CALC_FIELD_LABELS[inputEl.id] || "Valor numérico";
+      actualizarPreviewCalculadora(inputEl);
+      document.getElementById("calcKeypad").classList.remove("hidden");
+      setTimeout(() => {
+        inputEl.scrollIntoView({ block: "center", behavior: "smooth" });
+      }, 60);
+    }
+
+    function cerrarCalculadora() {
+      if (activeCalcInput) {
+        activeCalcInput.classList.remove("calc-active");
+        activeCalcInput = null;
+      }
+      document.getElementById("calcKeypad").classList.add("hidden");
+    }
+
+    function initCalculadora() {
+      document.querySelectorAll("input.calc-input").forEach((inp) => {
+        inp.addEventListener("focus", () => abrirCalculadoraParaInput(inp));
+        inp.addEventListener("click", () => abrirCalculadoraParaInput(inp));
+      });
+
+      document.getElementById("calcKeypad").addEventListener("click", (e) => {
+        const key = e.target.closest("[data-digit], [data-action]");
+        if (!key || !activeCalcInput) return;
+
+        let current = String(activeCalcInput.value || "").replace(/[^0-9]/g, "");
+        const digit = key.dataset.digit;
+        const action = key.dataset.action;
+
+        if (digit !== undefined) {
+          if (current === "" && (digit === "0" || digit === "00")) {
+            current = "0";
+          } else {
+            const next = current + digit;
+            current = next.slice(0, 12).replace(/^0+(?=\d)/, "");
+          }
+          if (CALC_PERCENT_FIELDS.has(activeCalcInput.id) && Number(current) > 100) {
+            current = "100";
+          }
+          activeCalcInput.value = current;
+          actualizarPreviewCalculadora(activeCalcInput);
+          return;
+        }
+
+        if (action === "backspace") {
+          current = current.slice(0, -1);
+          activeCalcInput.value = current;
+          actualizarPreviewCalculadora(activeCalcInput);
+          return;
+        }
+
+        if (action === "clear") {
+          activeCalcInput.value = "";
+          actualizarPreviewCalculadora(activeCalcInput);
+          return;
+        }
+
+        if (action === "done") {
+          cerrarCalculadora();
+        }
+      });
     }
 
     function getNombreCategoriaVenta(catId) {
@@ -1955,38 +2202,53 @@
       badge.classList.toggle("hidden", count === 0);
     }
 
+    window.aplicarFiltroDesdeTarjetaBalance = function (tipoObjetivo) {
+      const selTipo = document.getElementById("filtroTipoBalance");
+      if (selTipo.value === tipoObjetivo) {
+        selTipo.value = "todos";
+        showToast("Filtro de balance quitado");
+      } else {
+        selTipo.value = tipoObjetivo;
+      }
+      renderTodo();
+      const movsCard = document.getElementById("cardMovimientosBalance");
+      if (movsCard) {
+        movsCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    };
+
     function renderTarjetasBalanceSegunFiltro(resBal, tipo, cat) {
       const container = document.getElementById("tarjetasResumenBalance");
       const esCatVenta = CATEGORIAS_VENTA.some((c) => c.id === cat);
       const esCatGasto = CATEGORIAS_GASTO.some((c) => c.id === cat);
 
       const tarjetaContado = `
-        <div class="stat">
+        <div class="stat touch-stat ${tipo === "contado" ? "active-filter" : ""}" onclick="aplicarFiltroDesdeTarjetaBalance('contado')">
           <div class="label">Ventas contado</div>
           <div class="value amount-pos">${money(resBal.contado)}</div>
         </div>`;
       const tarjetaFiado = `
-        <div class="stat">
+        <div class="stat touch-stat ${tipo === "fiado" ? "active-filter" : ""}" onclick="aplicarFiltroDesdeTarjetaBalance('fiado')">
           <div class="label">Ventas fiadas</div>
           <div class="value amount-warn">${money(resBal.fiado)}</div>
         </div>`;
       const tarjetaAbonos = `
-        <div class="stat">
+        <div class="stat touch-stat ${tipo === "abono" ? "active-filter" : ""}" onclick="aplicarFiltroDesdeTarjetaBalance('abono')">
           <div class="label">Abonos recibidos</div>
           <div class="value">${money(resBal.abonos)}</div>
         </div>`;
       const tarjetaEgresos = `
-        <div class="stat">
+        <div class="stat touch-stat ${tipo === "gasto" ? "active-filter" : ""}" onclick="aplicarFiltroDesdeTarjetaBalance('gasto')">
           <div class="label">Gastos pagados</div>
           <div class="value amount-neg">${money(resBal.egresos)}</div>
         </div>`;
       const tarjetaConsumo = `
-        <div class="stat">
+        <div class="stat touch-stat ${tipo === "consumo" ? "active-filter" : ""}" onclick="aplicarFiltroDesdeTarjetaBalance('consumo')">
           <div class="label">Consumo interno</div>
           <div class="value amount-purple">${money(resBal.consumo)}</div>
         </div>`;
       const tarjetaPorPagar = `
-        <div class="stat">
+        <div class="stat touch-stat ${tipo === "por_pagar" ? "active-filter" : ""}" onclick="aplicarFiltroDesdeTarjetaBalance('por_pagar')">
           <div class="label">Pendiente por pagar</div>
           <div class="value amount-warn">${money(resBal.saldoPorPagar)}</div>
         </div>`;
@@ -2003,7 +2265,7 @@
         cards = [tarjetaFiado, tarjetaGanancia];
       } else if (tipo === "abono") {
         cards = [tarjetaAbonos];
-      } else if (tipo === "gasto") {
+      } else if (tipo === "gasto" || tipo === "por_pagar") {
         cards = [tarjetaEgresos, tarjetaPorPagar];
       } else if (tipo === "consumo") {
         cards = [tarjetaConsumo];
@@ -2305,57 +2567,79 @@
 
       const abonosCliente = abonos
         .filter((a) => a.clienteId === clienteId)
-        .sort((a, b) => b.createdAt - a.createdAt);
+        .sort((a, b) => a.createdAt - b.createdAt);
 
       const totalFiado = ventasFiadasCliente.reduce((acc, v) => acc + getDesgloseVenta(v).fiadoParte, 0);
       const totalAbonado = abonosCliente.reduce((acc, a) => acc + Number(a.valor || 0), 0);
 
-      const abonosDirectosPorFactura = {};
-      let abonosGeneralesRestantes = 0;
+      const facturasEstado = ventasFiadasCliente.map((f, index) => {
+        const desglose = getDesgloseVenta(f);
+        return {
+          ...f,
+          numeroFactura: index + 1,
+          contadoInicialFactura: desglose.contadoParte,
+          deudaInicialFactura: desglose.fiadoParte,
+          abonadoFactura: 0,
+          pendienteFactura: desglose.fiadoParte,
+          pagada: desglose.fiadoParte === 0,
+          cierreMismoDia: 0,
+          categoriaCierreMismoDia: f.categoriaId || "venta_general"
+        };
+      });
+
+      const mapaFac = Object.fromEntries(facturasEstado.map((f) => [f.id, f]));
+      const abonosMeta = {};
 
       for (const a of abonosCliente) {
-        const val = Number(a.valor || 0);
-        if (a.facturaId && ventasFiadasCliente.some((f) => f.id === a.facturaId)) {
-          abonosDirectosPorFactura[a.facturaId] = (abonosDirectosPorFactura[a.facturaId] || 0) + val;
-        } else {
-          abonosGeneralesRestantes += val;
+        let restanteAbono = Number(a.valor || 0);
+        let cierreMismoDiaAbono = 0;
+        let categoriaRef = null;
+
+        if (a.facturaId && mapaFac[a.facturaId]) {
+          const fac = mapaFac[a.facturaId];
+          const aplicado = Math.min(fac.pendienteFactura, restanteAbono);
+          fac.abonadoFactura += aplicado;
+          fac.pendienteFactura = Math.max(0, fac.deudaInicialFactura - fac.abonadoFactura);
+          fac.pagada = fac.pendienteFactura === 0;
+          restanteAbono -= aplicado;
+          categoriaRef = fac.categoriaId || "venta_general";
+
+          if (aplicado > 0 && esMismoDiaCalendario(fac.createdAt, a.createdAt)) {
+            cierreMismoDiaAbono += aplicado;
+            fac.cierreMismoDia += aplicado;
+          }
         }
+
+        if (restanteAbono > 0) {
+          for (const fac of facturasEstado) {
+            if (restanteAbono <= 0) break;
+            if (fac.pendienteFactura <= 0) continue;
+            const aplicado = Math.min(fac.pendienteFactura, restanteAbono);
+            fac.abonadoFactura += aplicado;
+            fac.pendienteFactura = Math.max(0, fac.deudaInicialFactura - fac.abonadoFactura);
+            fac.pagada = fac.pendienteFactura === 0;
+            restanteAbono -= aplicado;
+            if (!categoriaRef) categoriaRef = fac.categoriaId || "venta_general";
+
+            if (aplicado > 0 && esMismoDiaCalendario(fac.createdAt, a.createdAt)) {
+              cierreMismoDiaAbono += aplicado;
+              fac.cierreMismoDia += aplicado;
+            }
+          }
+        }
+
+        abonosMeta[a.id] = {
+          cierreMismoDia: cierreMismoDiaAbono,
+          abonoCartera: Math.max(0, Number(a.valor || 0) - cierreMismoDiaAbono),
+          categoriaId: categoriaRef || "abono_cartera"
+        };
       }
 
-      const facturas = ventasFiadasCliente
-        .map((f, index) => {
-          const desglose = getDesgloseVenta(f);
-          const deudaInicialFactura = desglose.fiadoParte;
-          const directo = Math.min(deudaInicialFactura, abonosDirectosPorFactura[f.id] || 0);
-          const sobranteDirecto = Math.max(
-            0,
-            (abonosDirectosPorFactura[f.id] || 0) - deudaInicialFactura
-          );
-          abonosGeneralesRestantes += sobranteDirecto;
-
-          const restanteAntesGeneral = Math.max(0, deudaInicialFactura - directo);
-          const aplicadoGeneral = Math.min(restanteAntesGeneral, abonosGeneralesRestantes);
-          abonosGeneralesRestantes -= aplicadoGeneral;
-
-          const abonadoFactura = directo + aplicadoGeneral;
-          const pendienteFactura = Math.max(0, deudaInicialFactura - abonadoFactura);
-
-          return {
-            ...f,
-            numeroFactura: index + 1,
-            contadoInicialFactura: desglose.contadoParte,
-            deudaInicialFactura,
-            abonadoFactura,
-            pendienteFactura,
-            pagada: pendienteFactura === 0
-          };
-        })
-        .sort((a, b) => b.createdAt - a.createdAt);
-
+      const facturas = [...facturasEstado].sort((a, b) => b.createdAt - a.createdAt);
       const facturasPendientes = facturas.filter((f) => !f.pagada);
       const saldoPendiente = facturasPendientes.reduce((acc, f) => acc + f.pendienteFactura, 0);
       const ultimaFechaPendiente = facturasPendientes.length
-        ? Math.max(...facturasPendientes.map((f) => f.createdAt))
+        ? Math.min(...facturasPendientes.map((f) => f.createdAt))
         : null;
 
       return {
@@ -2365,7 +2649,8 @@
         ultimaFechaPendiente,
         facturas,
         facturasPendientes,
-        abonosCliente
+        abonosCliente: [...abonosCliente].sort((a, b) => b.createdAt - a.createdAt),
+        abonosMeta
       };
     }
 
@@ -2385,7 +2670,13 @@
             saldo: estado.saldoPendiente
           };
         })
-        .sort((a, b) => b.saldo - a.saldo || a.nombre.localeCompare(b.nombre));
+        .sort((a, b) => {
+          if (a.saldo > 0 && b.saldo <= 0) return -1;
+          if (a.saldo <= 0 && b.saldo > 0) return 1;
+          const fa = a.ultimaFechaPendiente ?? Infinity;
+          const fb = b.ultimaFechaPendiente ?? Infinity;
+          return fa - fb || a.nombre.localeCompare(b.nombre);
+        });
     }
 
     async function refrescarSelectoresContactos(filtroClienteTexto = "", filtroProveedorTexto = "", autoSelectMatch = false) {
@@ -2561,9 +2852,8 @@
       });
     }
 
-    function construirMovimientos(ventas, abonos, egresos, pagosEgresos, mapaClientes, mapaProveedores) {
+    function construirMovimientos(ventas, abonos, egresos, pagosEgresos, mapaClientes, mapaProveedores, estadosPorCliente = {}) {
       const mapaEgresos = Object.fromEntries(egresos.map((e) => [e.id, e]));
-      const mapaVentas = Object.fromEntries(ventas.map((v) => [v.id, v]));
 
       const pagosComoMovs = pagosEgresos.map((p) => {
         const egresoOrig = mapaEgresos[p.egresoId];
@@ -2685,29 +2975,45 @@
 
       const abonosComoMovs = abonos.map((a) => {
         const clienteNom = mapaClientes[a.clienteId] || "Cliente";
-        const facturaOrig = a.facturaId ? mapaVentas[a.facturaId] : null;
-        const esCierreMismoDia = Boolean(facturaOrig && esMismoDiaCalendario(facturaOrig.createdAt, a.createdAt));
-        const valAbono = Number(a.valor || 0);
+        const estadoCli = estadosPorCliente[a.clienteId];
+        const meta = estadoCli?.abonosMeta?.[a.id] || {
+          cierreMismoDia: 0,
+          abonoCartera: Number(a.valor || 0),
+          categoriaId: "abono_cartera"
+        };
+        const cierreMismoDia = Number(meta.cierreMismoDia || 0);
+        const abonoCartera = Number(meta.abonoCartera || 0);
+        const esCierreTotalMismoDia = cierreMismoDia > 0 && abonoCartera === 0;
+        const esCierreParcial = cierreMismoDia > 0 && abonoCartera > 0;
+
+        let detalleCat = "Abono general de cartera";
+        if (esCierreTotalMismoDia) {
+          detalleCat = `Cierre fiado mismo día · ${getNombreCategoriaVenta(meta.categoriaId)} (suma a contado y resta de fiado)`;
+        } else if (esCierreParcial) {
+          detalleCat = `Mixto: ${money(cierreMismoDia)} contado mismo día + ${money(abonoCartera)} cartera`;
+        } else if (a.facturaId) {
+          detalleCat = "Abono a factura de otro día";
+        }
 
         return {
           ...a,
           store: "abonos",
-          categoriaId: esCierreMismoDia ? (facturaOrig.categoriaId || "venta_general") : "abono_cartera",
-          categoriaNombre: esCierreMismoDia
-            ? `Cierre fiado mismo día · ${getNombreCategoriaVenta(facturaOrig.categoriaId)} (suma a contado y resta de fiado)`
-            : a.facturaId
-            ? "Abono a factura de otro día"
-            : "Abono general de cartera",
+          categoriaId: cierreMismoDia > 0 ? meta.categoriaId : "abono_cartera",
+          categoriaNombre: detalleCat,
           observacion: "",
           clienteNombre: clienteNom,
-          esCierreMismoDia,
-          contadoMismoDia: esCierreMismoDia ? valAbono : 0,
-          abonoCartera: esCierreMismoDia ? 0 : valAbono,
-          kind: esCierreMismoDia ? "contado" : "abono",
-          accentClass: esCierreMismoDia ? "accent-contado" : "accent-abono",
+          esCierreMismoDia: cierreMismoDia > 0,
+          contadoMismoDia: cierreMismoDia,
+          abonoCartera,
+          kind: esCierreTotalMismoDia ? "contado" : "abono",
+          accentClass: esCierreTotalMismoDia ? "accent-contado" : "accent-abono",
           title: `Abono · ${clienteNom}`,
-          badge: esCierreMismoDia ? "CONTADO (MISMO DÍA)" : "ABONO",
-          badgeClass: esCierreMismoDia ? "badge-contado" : "badge-abono",
+          badge: esCierreTotalMismoDia
+            ? "CONTADO (MISMO DÍA)"
+            : esCierreParcial
+            ? "CONTADO + ABONO"
+            : "ABONO",
+          badgeClass: esCierreTotalMismoDia ? "badge-contado" : "badge-abono",
           amountClass: "amount-pos",
           sign: "+"
         };
@@ -2728,8 +3034,8 @@
         0
       );
       const cierreMismoDiaTotal = movimientos
-        .filter((m) => m.store === "abonos" && m.esCierreMismoDia)
-        .reduce((acc, m) => acc + Number(m.valor || 0), 0);
+        .filter((m) => m.store === "abonos")
+        .reduce((acc, m) => acc + Number(m.contadoMismoDia || 0), 0);
       const contado = contadoVentas + cierreMismoDiaTotal;
 
       const fiadoBruto = ventasMovs.reduce(
@@ -2739,8 +3045,8 @@
       const fiado = Math.max(0, fiadoBruto - cierreMismoDiaTotal);
 
       const abonosSum = movimientos
-        .filter((m) => m.store === "abonos" && !m.esCierreMismoDia)
-        .reduce((acc, m) => acc + Number(m.valor || 0), 0);
+        .filter((m) => m.store === "abonos")
+        .reduce((acc, m) => acc + Number(m.abonoCartera ?? m.valor ?? 0), 0);
 
       const egresosMovs = movimientos.filter((m) => m.kind === "gasto" || m.kind === "consumo");
       const egresosPagados = movimientos
@@ -2795,7 +3101,8 @@
       const periodo = document.getElementById("filtroStatsPeriodo").value;
       const catFiltro = document.getElementById("filtroStatsCategoria").value;
       const rango = getRangeByPeriod(periodo);
-      const mapaVentas = Object.fromEntries(ventas.map((v) => [v.id, v]));
+
+      const estadosPorCliente = Object.fromEntries(clientesConSaldo.map((c) => [c.id, c]));
 
       const ventasPeriodo = ventas.filter(
         (v) => v.createdAt >= rango.desde && v.createdAt <= rango.hasta
@@ -2812,19 +3119,15 @@
           ? ventasPeriodo
           : ventasPeriodo.filter((v) => (v.categoriaId || "venta_general") === catFiltro);
 
-      const abonosMismoDiaFiltrados = abonosPeriodo.filter((a) => {
-        const facOrig = a.facturaId ? mapaVentas[a.facturaId] : null;
-        if (!facOrig || !esMismoDiaCalendario(facOrig.createdAt, a.createdAt)) return false;
-        if (catFiltro === "todas") return true;
-        return (facOrig.categoriaId || "venta_general") === catFiltro;
-      });
+      const contadoCierreMismoDia = abonosPeriodo.reduce((acc, a) => {
+        const meta = estadosPorCliente[a.clienteId]?.abonosMeta?.[a.id];
+        if (!meta || !meta.cierreMismoDia) return acc;
+        if (catFiltro !== "todas" && meta.categoriaId !== catFiltro) return acc;
+        return acc + Number(meta.cierreMismoDia || 0);
+      }, 0);
 
       const contadoVentas = ventasFiltradas.reduce(
         (acc, v) => acc + getDesgloseVenta(v).contadoParte,
-        0
-      );
-      const contadoCierreMismoDia = abonosMismoDiaFiltrados.reduce(
-        (acc, a) => acc + Number(a.valor || 0),
         0
       );
       const totalContado = contadoVentas + contadoCierreMismoDia;
@@ -2890,12 +3193,11 @@
         const sumaAbonosDia =
           catFiltro === "todas"
             ? abonosPeriodo
-                .filter((a) => {
-                  if (a.createdAt < inicioDia || a.createdAt > finDia) return false;
-                  const facOrig = a.facturaId ? mapaVentas[a.facturaId] : null;
-                  return !(facOrig && esMismoDiaCalendario(facOrig.createdAt, a.createdAt));
-                })
-                .reduce((acc, a) => acc + Number(a.valor || 0), 0)
+                .filter((a) => a.createdAt >= inicioDia && a.createdAt <= finDia)
+                .reduce((acc, a) => {
+                  const meta = estadosPorCliente[a.clienteId]?.abonosMeta?.[a.id];
+                  return acc + Number(meta ? meta.abonoCartera : a.valor || 0);
+                }, 0)
             : 0;
 
         const labelDia = new Date(inicioDia).toLocaleDateString("es-CO", {
@@ -2956,7 +3258,6 @@
       const mapaClientes = Object.fromEntries(clientes.map((c) => [c.id, c.nombre]));
       const mapaProveedores = Object.fromEntries(proveedores.map((p) => [p.id, p.nombre]));
       const mapaEgresos = Object.fromEntries(egresos.map((e) => [e.id, e]));
-      const mapaVentas = Object.fromEntries(ventas.map((v) => [v.id, v]));
 
       const contEl = document.getElementById("contenidoDetalleItem");
       const btnAbonarFac = document.getElementById("btnDetalleAbonarFactura");
@@ -3004,15 +3305,15 @@
       } else if (storeName === "abonos") {
         const estado = item.clienteId ? calcularEstadoFacturasCliente(item.clienteId, ventas, abonos) : null;
         const fac = estado && item.facturaId ? estado.facturas.find((f) => f.id === item.facturaId) : null;
-        const facOrig = item.facturaId ? mapaVentas[item.facturaId] : null;
-        const esMismoDia = Boolean(facOrig && esMismoDiaCalendario(facOrig.createdAt, item.createdAt));
+        const meta = estado?.abonosMeta?.[item.id] || { cierreMismoDia: 0, abonoCartera: Number(item.valor || 0) };
 
         document.getElementById("titleDetalleItem").textContent = "Detalle de abono";
         document.getElementById("subtituloDetalleItem").textContent = formatFechaHora(item.createdAt);
         contEl.innerHTML = `
           <div class="summary-row"><span>Cliente</span><strong>${escapeHtml(mapaClientes[item.clienteId] || "Cliente")}</strong></div>
-          <div class="summary-row"><span>Aplicación</span><strong>${fac ? `Factura #${fac.numeroFactura}` : "Abono general"}</strong></div>
-          <div class="summary-row"><span>Clasificación en caja</span><strong>${esMismoDia ? "Venta de contado (resta fiado mismo día)" : "Abono de cartera"}</strong></div>
+          <div class="summary-row"><span>Aplicación</span><strong>${fac ? `Factura #${fac.numeroFactura}` : "Abono general (FIFO)"}</strong></div>
+          ${meta.cierreMismoDia > 0 ? `<div class="summary-row"><span>Cierre mismo día (suma contado / resta fiado)</span><strong class="amount-pos">${money(meta.cierreMismoDia)}</strong></div>` : ""}
+          ${meta.abonoCartera > 0 ? `<div class="summary-row"><span>Abono cartera (otro día)</span><strong>${money(meta.abonoCartera)}</strong></div>` : ""}
           <div class="summary-row"><span>Valor abonado</span><strong class="amount-pos">+${money(item.valor)}</strong></div>
         `;
       } else if (storeName === "pagos_egresos") {
@@ -3080,7 +3381,7 @@
       inputMonto.value = pagoInfo.saldoPendiente;
       inputMonto.max = pagoInfo.saldoPendiente;
       document.getElementById("modalAbonoProveedor").classList.remove("hidden");
-      setTimeout(() => inputMonto.focus(), 60);
+      setTimeout(() => abrirCalculadoraParaInput(inputMonto), 60);
     }
 
     async function renderDetalleContacto(tipo, id, soloPendiente = false) {
@@ -3233,7 +3534,7 @@
 
         const gastosProv = egresos
           .filter((e) => e.proveedorId === id)
-          .sort((a, b) => b.createdAt - a.createdAt);
+          .sort((a, b) => a.createdAt - b.createdAt);
         const totalProv = gastosProv.reduce((acc, e) => acc + Number(e.valor || 0), 0);
         const saldoProv = gastosProv.reduce((acc, e) => acc + getInfoPagoGasto(e, pagosEgresos).saldoPendiente, 0);
         const pagadoProv = Math.max(0, totalProv - saldoProv);
@@ -3242,11 +3543,19 @@
         document.getElementById("detTotalProveedor").textContent = money(totalProv);
         document.getElementById("detPagadoProveedor").textContent = money(pagadoProv);
 
+        const btnAbonarProvDet = document.getElementById("btnAbonarProveedorDesdeDetalle");
+        const primerPendienteProv = gastosProv.find((g) => getInfoPagoGasto(g, pagosEgresos).saldoPendiente > 0);
+        btnAbonarProvDet.classList.toggle("hidden", !primerPendienteProv);
+        if (primerPendienteProv) {
+          btnAbonarProvDet.onclick = () => abrirModalAbonoProveedor(primerPendienteProv, contactoObj.nombre, pagosEgresos);
+        }
+
         const gastosProvEl = document.getElementById("listaGastosProveedor");
         if (!gastosProv.length) {
           gastosProvEl.innerHTML = `<div class="empty">No hay compras o gastos vinculados a este proveedor todavía.</div>`;
         } else {
-          gastosProvEl.innerHTML = gastosProv
+          gastosProvEl.innerHTML = [...gastosProv]
+            .sort((a, b) => b.createdAt - a.createdAt)
             .map((g) => {
               const info = getInfoPagoGasto(g, pagosEgresos);
               const resta = info.saldoPendiente;
@@ -3289,8 +3598,10 @@
       const mapaClientes = Object.fromEntries(clientes.map((c) => [c.id, c.nombre]));
       const mapaProveedores = Object.fromEntries(proveedores.map((p) => [p.id, p.nombre]));
       const clientesConSaldo = await calcularSaldosClientes();
+      const estadosPorCliente = Object.fromEntries(clientesConSaldo.map((c) => [c.id, c]));
       const totalPorCobrar = clientesConSaldo.reduce((acc, c) => acc + c.saldo, 0);
 
+      // Orden FIFO: más antiguo primero
       const pendientesPorPagar = egresos
         .map((e) => {
           const info = getInfoPagoGasto(e, pagosEgresos);
@@ -3306,7 +3617,7 @@
           };
         })
         .filter((e) => e.saldoPendiente > 0)
-        .sort((a, b) => b.saldoPendiente - a.saldoPendiente || b.createdAt - a.createdAt);
+        .sort((a, b) => a.createdAt - b.createdAt);
 
       const totalPorPagar = pendientesPorPagar.reduce((acc, e) => acc + e.saldoPendiente, 0);
 
@@ -3315,7 +3626,7 @@
       ).length + (appConfig.sincronizado === false ? 1 : 0);
       actualizarEstadoCuentaUI(pendientesSync);
 
-      const todosMovs = construirMovimientos(ventas, abonos, egresos, pagosEgresos, mapaClientes, mapaProveedores);
+      const todosMovs = construirMovimientos(ventas, abonos, egresos, pagosEgresos, mapaClientes, mapaProveedores, estadosPorCliente);
 
       const rangoHoy = getRangeByPeriod("hoy");
       const movsHoy = todosMovs.filter((m) => m.createdAt >= rangoHoy.desde && m.createdAt <= rangoHoy.hasta);
@@ -3342,7 +3653,6 @@
             </div>
             <div class="debt-right">
               <span class="amount-warn">${money(c.saldo)}</span>
-              <button type="button" class="btn btn-secondary btn-action" onclick="event.stopPropagation(); abrirPanelAbono('${c.id}', '')">Abonar</button>
               <span class="chevron">›</span>
             </div>
           </div>
@@ -3375,11 +3685,15 @@
         balTipo === "todos"
           ? movsCatBal
           : balTipo === "contado"
-          ? movsCatBal.filter((m) => m.kind === "contado" || Number(m.contadoParte || 0) > 0)
+          ? movsCatBal.filter((m) => m.kind === "contado" || Number(m.contadoParte || 0) > 0 || Number(m.contadoMismoDia || 0) > 0)
           : balTipo === "fiado"
           ? movsCatBal.filter((m) => Number(m.fiadoParte || 0) > 0)
           : balTipo === "abono"
-          ? movsCatBal.filter((m) => m.store === "abonos" && !m.esCierreMismoDia)
+          ? movsCatBal.filter((m) => m.store === "abonos" && Number(m.abonoCartera || 0) > 0)
+          : balTipo === "por_pagar"
+          ? movsCatBal.filter((m) => Number(m.saldoPendiente || 0) > 0)
+          : balTipo === "gasto"
+          ? movsCatBal.filter((m) => m.kind === "gasto" && Number(m.salidaCaja || 0) > 0)
           : movsCatBal.filter((m) => m.kind === balTipo);
 
       const queryBal = document.getElementById("buscarMovsBalance").value;
@@ -3394,7 +3708,7 @@
 
       document.getElementById("heroTotalPorCobrar").textContent = money(totalPorCobrar);
       document.getElementById("heroSubPorCobrar").textContent =
-        `${deudores.length} ${deudores.length === 1 ? "Cliente" : "Clientes"} con saldo`;
+        `${deudores.length} ${deudores.length === 1 ? "Cliente" : "Clientes"} con saldo · Orden FIFO`;
       document.getElementById("badgeCountPorCobrar").textContent = String(deudores.length);
 
       const qCobrar = document.getElementById("buscarPorCobrar").value.trim().toLowerCase();
@@ -3418,7 +3732,6 @@
             </div>
             <div class="debt-right">
               <span class="count-bubble">${cantPendientes}</span>
-              <button type="button" class="btn btn-secondary btn-action" onclick="event.stopPropagation(); abrirPanelAbono('${c.id}', '')">Abonar</button>
               <span class="chevron">›</span>
             </div>
           </div>
@@ -3428,7 +3741,7 @@
 
       document.getElementById("heroTotalPorPagar").textContent = money(totalPorPagar);
       document.getElementById("heroSubPorPagar").textContent =
-        `${pendientesPorPagar.length} ${pendientesPorPagar.length === 1 ? "Cuenta pendiente" : "Cuentas pendientes"}`;
+        `${pendientesPorPagar.length} ${pendientesPorPagar.length === 1 ? "Cuenta pendiente" : "Cuentas pendientes"} · Orden FIFO`;
       document.getElementById("badgeCountPorPagar").textContent = String(pendientesPorPagar.length);
 
       const qPagar = document.getElementById("buscarPorPagar").value.trim().toLowerCase();
@@ -3457,7 +3770,6 @@
               <div class="debt-entity-date">${fechaTexto} · ${escapeHtml(e.subtituloVisible)}${abonoTag}</div>
             </div>
             <div class="debt-right">
-              <button type="button" class="btn btn-secondary btn-action" onclick='event.stopPropagation(); abrirModalAbonoProveedorPorId(${JSON.stringify(e.id)}, ${JSON.stringify(e.tituloVisible)})'>Abonar</button>
               <span class="chevron">›</span>
             </div>
           </div>
@@ -3604,16 +3916,23 @@
     }
 
     function cambiarGestionTab(gtabName, forzarAbrir = false) {
+      cerrarCalculadora();
       if (!forzarAbrir && gestionTabActiva === gtabName) {
         resetearGestionAlCerrar();
         return;
       }
       gestionTabActiva = gtabName;
+      if (gtabName === "estadisticas") {
+        document.getElementById("filtroStatsPeriodo").value = "hoy";
+      }
       document.querySelectorAll(".pill-tab-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.gtab === gtabName);
       });
       for (const tab of ["contactos", "estadisticas", "reportes", "config"]) {
         document.getElementById(`gtab-${tab}`).classList.toggle("hidden", tab !== gtabName);
+      }
+      if (gtabName === "estadisticas") {
+        renderTodo();
       }
     }
 
@@ -3629,6 +3948,7 @@
     };
 
     window.cerrarPaneles = function () {
+      cerrarCalculadora();
       document.getElementById("panelDetalleItem").classList.add("hidden");
       document.getElementById("panelDetalleCliente").classList.add("hidden");
       document.getElementById("panelVenta").classList.add("hidden");
@@ -3701,7 +4021,7 @@
       }
 
       document.getElementById("panelVenta").classList.remove("hidden");
-      setTimeout(() => document.getElementById("ventaValor").focus(), 60);
+      setTimeout(() => abrirCalculadoraParaInput(document.getElementById("ventaValor")), 70);
     };
 
     function setEstadoPagoGasto(estado) {
@@ -3787,7 +4107,7 @@
       }
 
       document.getElementById("panelGasto").classList.remove("hidden");
-      setTimeout(() => document.getElementById("egresoValor").focus(), 60);
+      setTimeout(() => abrirCalculadoraParaInput(document.getElementById("egresoValor")), 70);
     };
 
     window.abrirPanelAbono = async function (clienteId = "", facturaId = "", itemEditar = null) {
@@ -3813,7 +4133,7 @@
       }
 
       document.getElementById("panelAbono").classList.remove("hidden");
-      setTimeout(() => document.getElementById("abonoValor").focus(), 60);
+      setTimeout(() => abrirCalculadoraParaInput(document.getElementById("abonoValor")), 70);
     };
 
     window.editarMovimiento = async function (storeName, id) {
@@ -3877,12 +4197,15 @@
         const input = document.getElementById(targetId);
         if (btn.dataset.clear) {
           input.value = "";
-          input.focus();
+          actualizarPreviewCalculadora(input);
+          abrirCalculadoraParaInput(input);
           return;
         }
         const addVal = Number(btn.dataset.add || 0);
         const current = Number(input.value || 0);
-        input.value = current + addVal;
+        input.value = String(current + addVal).slice(0, 12);
+        actualizarPreviewCalculadora(input);
+        abrirCalculadoraParaInput(input);
       });
     });
 
@@ -4025,6 +4348,7 @@
     });
 
     async function procesarGuardadoVenta(mostrarConfirmacionOtra = false) {
+      cerrarCalculadora();
       const categoriaId = document.getElementById("ventaCategoria").value || "venta_general";
       const valor = Number(document.getElementById("ventaValor").value);
       const observacion = document.getElementById("ventaObservacion").value.trim();
@@ -4114,7 +4438,7 @@
 
     document.getElementById("btnPrepararOtraVenta").addEventListener("click", () => {
       document.getElementById("confirmacionVentaOtra").classList.add("hidden");
-      setTimeout(() => document.getElementById("ventaValor").focus(), 40);
+      setTimeout(() => abrirCalculadoraParaInput(document.getElementById("ventaValor")), 40);
     });
 
     document.getElementById("formVenta").addEventListener("submit", async (e) => {
@@ -4134,18 +4458,23 @@
 
     document.getElementById("btnAbonarTodoSaldo").addEventListener("click", () => {
       if (topeAbonoActual > 0) {
-        document.getElementById("abonoValor").value = topeAbonoActual;
+        const inp = document.getElementById("abonoValor");
+        inp.value = String(topeAbonoActual);
+        actualizarPreviewCalculadora(inp);
       }
     });
 
     document.getElementById("btnAbonarMitadSaldo").addEventListener("click", () => {
       if (topeAbonoActual >= 2) {
-        document.getElementById("abonoValor").value = Math.round(topeAbonoActual / 2);
+        const inp = document.getElementById("abonoValor");
+        inp.value = String(Math.round(topeAbonoActual / 2));
+        actualizarPreviewCalculadora(inp);
       }
     });
 
     document.getElementById("formAbono").addEventListener("submit", async (e) => {
       e.preventDefault();
+      cerrarCalculadora();
       const clienteId = document.getElementById("abonoCliente").value;
       const facturaId = document.getElementById("abonoFacturaTarget").value || null;
       const valor = Number(document.getElementById("abonoValor").value);
@@ -4239,12 +4568,14 @@
     });
 
     document.getElementById("btnCancelarAbonoProveedor").addEventListener("click", () => {
+      cerrarCalculadora();
       egresoAbonoProveedorActual = null;
       document.getElementById("modalAbonoProveedor").classList.add("hidden");
     });
 
     document.getElementById("formAbonoProveedor").addEventListener("submit", async (e) => {
       e.preventDefault();
+      cerrarCalculadora();
       if (!egresoAbonoProveedorActual) return;
       const extra = Number(document.getElementById("inputAbonoProveedorMonto").value);
       const pagosPreviosLista = await getAllItems("pagos_egresos");
@@ -4286,6 +4617,7 @@
     });
 
     async function procesarGuardadoGasto(mostrarConfirmacionOtro = false) {
+      cerrarCalculadora();
       let categoriaId = document.getElementById("egresoCategoria").value || "operacion_varios";
       if (estadoPagoGastoActual === "pendiente" && categoriaId === "consumo_interno") {
         categoriaId = "mercancia_proveedores";
@@ -4400,7 +4732,7 @@
 
     document.getElementById("btnPrepararOtroGasto").addEventListener("click", () => {
       document.getElementById("confirmacionGastoOtro").classList.add("hidden");
-      setTimeout(() => document.getElementById("egresoValor").focus(), 40);
+      setTimeout(() => abrirCalculadoraParaInput(document.getElementById("egresoValor")), 40);
     });
 
     document.getElementById("formEgreso").addEventListener("submit", async (e) => {
@@ -4414,6 +4746,7 @@
 
     document.getElementById("formConfig").addEventListener("submit", async (e) => {
       e.preventDefault();
+      cerrarCalculadora();
       const ganGen = Math.max(0, Math.min(100, Number(document.getElementById("cfgGananciaGeneral").value) || 0));
       appConfig = {
         ...appConfig,
@@ -4555,6 +4888,7 @@
 
     (async function init() {
       poblarSelectoresCategorias();
+      initCalculadora();
       db = await openDB();
       await cargarConfig();
       await renderTodo();
