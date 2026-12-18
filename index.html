@@ -894,7 +894,7 @@
       flex: 1;
       overflow-y: auto;
       padding: 16px;
-      padding-bottom: 340px;
+      padding-bottom: 390px;
       max-width: 640px;
       width: 100%;
       margin: 0 auto;
@@ -955,7 +955,7 @@
       border-bottom: none;
     }
 
-    /* Teclado numérico tipo calculadora en WebView */
+    /* Teclado calculadora en WebView */
     .calc-keypad {
       position: fixed;
       left: 0;
@@ -979,7 +979,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       padding: 0 2px;
     }
 
@@ -995,20 +995,34 @@
       color: var(--primary);
     }
 
+    .calc-expr {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+      min-height: 30px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
     .calc-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 8px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin-bottom: 7px;
     }
 
     .calc-key {
-      min-height: 50px;
+      min-height: 48px;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
       border-radius: 11px;
-      font-size: 1.18rem;
+      font-size: 1.14rem;
       font-weight: 800;
       cursor: pointer;
       display: flex;
@@ -1023,17 +1037,24 @@
       color: var(--primary);
     }
 
+    .calc-key.key-op {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: rgba(27, 110, 243, 0.25);
+      font-size: 1.25rem;
+    }
+
     .calc-key.key-danger {
       background: var(--danger-soft);
       color: var(--danger);
       border-color: transparent;
-      font-size: 0.96rem;
+      font-size: 0.95rem;
     }
 
     .calc-actions {
       display: grid;
-      grid-template-columns: 1fr 1.5fr;
-      gap: 8px;
+      grid-template-columns: 1fr 1fr 1.4fr;
+      gap: 7px;
     }
 
     .toast {
@@ -1135,7 +1156,7 @@
 
       <div class="card">
         <div class="row-flex" style="justify-content: space-between; margin-bottom: 10px;">
-          <h3 style="margin: 0;">Deudores pendientes rápido (FIFO)</h3>
+          <h3 style="margin: 0;">Deudores pendientes rápido</h3>
           <button type="button" class="btn btn-secondary btn-action" onclick="cambiarVista('deudas')">Ver todos</button>
         </div>
         <div id="inicioDeudoresRapidos"></div>
@@ -1235,7 +1256,7 @@
         <div class="debt-hero-card">
           <div>
             <div class="debt-hero-total amount-pos" id="heroTotalPorCobrar">$0</div>
-            <div class="debt-hero-sub" id="heroSubPorCobrar">0 Clientes · Orden FIFO</div>
+            <div class="debt-hero-sub" id="heroSubPorCobrar">0 Clientes</div>
           </div>
           <span class="count-bubble" id="badgeCountPorCobrar">0</span>
         </div>
@@ -1248,7 +1269,7 @@
         <div class="debt-hero-card">
           <div>
             <div class="debt-hero-total amount-neg" id="heroTotalPorPagar">$0</div>
-            <div class="debt-hero-sub" id="heroSubPorPagar">0 Proveedores / Cuentas · Orden FIFO</div>
+            <div class="debt-hero-sub" id="heroSubPorPagar">0 Proveedores / Cuentas</div>
           </div>
           <span class="count-bubble danger" id="badgeCountPorPagar">0</span>
         </div>
@@ -1658,7 +1679,7 @@
           <select id="ventaCategoria" required></select>
 
           <label for="ventaValor">Valor total de la venta</label>
-          <input type="number" class="calc-input" id="ventaValor" inputmode="none" readonly min="1" step="any" placeholder="Toca para abrir teclado..." required />
+          <input type="number" class="calc-input" id="ventaValor" inputmode="none" readonly min="1" step="any" placeholder="Toca para abrir calculadora..." required />
           <div class="quick-chips" data-target="ventaValor">
             <button type="button" class="chip-btn" data-add="1000">+$1.000</button>
             <button type="button" class="chip-btn" data-add="2000">+$2.000</button>
@@ -1699,7 +1720,7 @@
 
             <div id="bloqueAbonoInicialVenta">
               <label for="ventaAbonoInicial">Abono / pago recibido hoy (opcional · suma a contado y el resto queda fiado)</label>
-              <input type="number" class="calc-input" id="ventaAbonoInicial" inputmode="none" readonly min="0" step="any" placeholder="Toca para abrir teclado..." />
+              <input type="number" class="calc-input" id="ventaAbonoInicial" inputmode="none" readonly min="0" step="any" placeholder="Toca para abrir calculadora..." />
             </div>
           </div>
 
@@ -1755,7 +1776,7 @@
           <input type="text" id="egresoConcepto" placeholder="Ej. Pedido gaseosas, hielo, aseo..." />
 
           <label for="egresoValor">Valor total del gasto / compra</label>
-          <input type="number" class="calc-input" id="egresoValor" inputmode="none" readonly min="1" step="any" placeholder="Toca para abrir teclado..." required />
+          <input type="number" class="calc-input" id="egresoValor" inputmode="none" readonly min="1" step="any" placeholder="Toca para abrir calculadora..." required />
           <div class="quick-chips" data-target="egresoValor">
             <button type="button" class="chip-btn" data-add="5000">+$5.000</button>
             <button type="button" class="chip-btn" data-add="10000">+$10.000</button>
@@ -1772,7 +1793,7 @@
 
           <div id="bloqueAbonoProveedorGasto" class="hidden">
             <label for="egresoAbonoProveedor">Abono inicial hoy (opcional · si dejas 0 queda todo pendiente)</label>
-            <input type="number" class="calc-input" id="egresoAbonoProveedor" inputmode="none" readonly min="0" step="any" placeholder="Toca para abrir teclado..." />
+            <input type="number" class="calc-input" id="egresoAbonoProveedor" inputmode="none" readonly min="0" step="any" placeholder="Toca para abrir calculadora..." />
           </div>
 
           <label for="egresoObservacion">Observación / detalle (opcional)</label>
@@ -1815,7 +1836,7 @@
           </div>
 
           <label for="abonoValor">Valor del abono</label>
-          <input type="number" class="calc-input" id="abonoValor" inputmode="none" readonly min="1" step="any" placeholder="Toca para abrir teclado..." required />
+          <input type="number" class="calc-input" id="abonoValor" inputmode="none" readonly min="1" step="any" placeholder="Toca para abrir calculadora..." required />
 
           <button type="submit" class="btn btn-primary" id="btnSubmitAbono">Revisar y confirmar abono</button>
         </form>
@@ -1883,30 +1904,35 @@
     </div>
   </div>
 
-  <!-- Teclado numérico tipo calculadora en pantalla -->
-  <div id="calcKeypad" class="calc-keypad hidden" role="region" aria-label="Teclado numérico">
+  <!-- Teclado calculadora en pantalla con suma y resta -->
+  <div id="calcKeypad" class="calc-keypad hidden" role="region" aria-label="Calculadora numérica">
     <div class="calc-keypad-inner">
       <div class="calc-header">
         <span class="calc-target-label" id="calcTargetLabel">Valor</span>
         <span class="calc-preview" id="calcPreview">$0</span>
       </div>
+      <div class="calc-expr" id="calcExpr">0</div>
       <div class="calc-grid">
         <button type="button" class="calc-key" data-digit="1">1</button>
         <button type="button" class="calc-key" data-digit="2">2</button>
         <button type="button" class="calc-key" data-digit="3">3</button>
+        <button type="button" class="calc-key key-op" data-op="+">+</button>
         <button type="button" class="calc-key" data-digit="4">4</button>
         <button type="button" class="calc-key" data-digit="5">5</button>
         <button type="button" class="calc-key" data-digit="6">6</button>
+        <button type="button" class="calc-key key-op" data-op="-">−</button>
         <button type="button" class="calc-key" data-digit="7">7</button>
         <button type="button" class="calc-key" data-digit="8">8</button>
         <button type="button" class="calc-key" data-digit="9">9</button>
+        <button type="button" class="calc-key key-danger" data-action="backspace">⌫</button>
         <button type="button" class="calc-key" data-digit="00">00</button>
         <button type="button" class="calc-key" data-digit="0">0</button>
-        <button type="button" class="calc-key key-danger" data-action="backspace">⌫</button>
+        <button type="button" class="calc-key key-op" data-action="equals">=</button>
+        <button type="button" class="calc-key key-danger" data-action="clear">Limpiar</button>
       </div>
       <div class="calc-actions">
-        <button type="button" class="calc-key key-danger" data-action="clear">Limpiar</button>
-        <button type="button" class="btn btn-primary" data-action="done">Listo</button>
+        <button type="button" class="calc-key key-danger" data-action="cancel">Cerrar</button>
+        <button type="button" class="btn btn-primary" data-action="done" style="grid-column: span 2;">Listo</button>
       </div>
     </div>
   </div>
@@ -1968,6 +1994,8 @@
       "cfgGananciaMedicamentos"
     ]);
 
+    const FIADO_AUTO_REVERT_MS = 60000;
+
     let db = null;
     let tipoPagoActual = "contado";
     let estadoPagoGastoActual = "pagado";
@@ -1978,7 +2006,11 @@
     let gestionTabActiva = null;
     let editandoMovimiento = null;
     let topeAbonoActual = 0;
+
     let activeCalcInput = null;
+    let calcExpr = "";
+    let fiadoRevertTimer = null;
+    let lastViewportHeight = window.innerHeight;
 
     let currentFirebaseUser = null;
     let syncInProgress = false;
@@ -2036,15 +2068,58 @@
       );
     }
 
-    /* --- Teclado numérico en pantalla (12 dígitos + 00) --- */
-    function actualizarPreviewCalculadora(inputEl) {
-      if (!inputEl) return;
-      const raw = String(inputEl.value || "");
+    /* --- Temporizador: revertir fiado a contado si no se completa la venta --- */
+    function limpiarTemporizadorFiado() {
+      if (fiadoRevertTimer) {
+        clearTimeout(fiadoRevertTimer);
+        fiadoRevertTimer = null;
+      }
+    }
+
+    function programarReversionFiadoAContado() {
+      limpiarTemporizadorFiado();
+      if (editandoMovimiento && editandoMovimiento.store === "ventas") return;
+      fiadoRevertTimer = setTimeout(() => {
+        const panelVenta = document.getElementById("panelVenta");
+        if (!panelVenta || panelVenta.classList.contains("hidden")) return;
+        if (tipoPagoActual !== "fiado") return;
+        setTipoPago("contado", { skipTimer: true });
+        document.getElementById("buscarClienteVenta").value = "";
+        document.getElementById("ventaCliente").value = "";
+        document.getElementById("ventaAbonoInicial").value = "";
+        showToast("Venta cambiada a contado por inactividad");
+      }, FIADO_AUTO_REVERT_MS);
+    }
+
+    /* --- Calculadora con suma y resta en WebView --- */
+    function evaluarExpresionCalc(expr) {
+      const clean = String(expr || "").replace(/[^0-9+\-]/g, "");
+      if (!clean) return 0;
+      const tokens = clean.match(/[+-]?\d+/g) || [];
+      let total = 0;
+      for (const tok of tokens) {
+        total += Number(tok);
+      }
+      if (total < 0) total = 0;
+      return Math.min(total, 999999999999);
+    }
+
+    function formatearExpresionVisual(expr) {
+      if (!expr) return "0";
+      return expr.replace(/([+-])/g, " $1 ");
+    }
+
+    function actualizarPreviewCalculadora() {
+      if (!activeCalcInput) return;
+      const val = evaluarExpresionCalc(calcExpr);
       const previewEl = document.getElementById("calcPreview");
-      if (CALC_PERCENT_FIELDS.has(inputEl.id)) {
-        previewEl.textContent = `${raw || "0"}%`;
+      const exprEl = document.getElementById("calcExpr");
+      exprEl.textContent = formatearExpresionVisual(calcExpr);
+      if (CALC_PERCENT_FIELDS.has(activeCalcInput.id)) {
+        const pctVal = Math.min(100, val);
+        previewEl.textContent = `${pctVal}%`;
       } else {
-        previewEl.textContent = money(Number(raw || 0));
+        previewEl.textContent = money(val);
       }
     }
 
@@ -2055,13 +2130,26 @@
       }
       activeCalcInput = inputEl;
       activeCalcInput.classList.add("calc-active");
+      const raw = String(inputEl.value || "").replace(/[^0-9]/g, "");
+      calcExpr = raw && Number(raw) > 0 ? raw.slice(0, 12) : "";
       document.getElementById("calcTargetLabel").textContent =
         CALC_FIELD_LABELS[inputEl.id] || "Valor numérico";
-      actualizarPreviewCalculadora(inputEl);
+      actualizarPreviewCalculadora();
       document.getElementById("calcKeypad").classList.remove("hidden");
       setTimeout(() => {
         inputEl.scrollIntoView({ block: "center", behavior: "smooth" });
       }, 60);
+    }
+
+    function aplicarResultadoCalculadora() {
+      if (!activeCalcInput) return;
+      let total = evaluarExpresionCalc(calcExpr);
+      if (CALC_PERCENT_FIELDS.has(activeCalcInput.id)) {
+        total = Math.min(100, total);
+      }
+      activeCalcInput.value = total > 0 ? String(total) : "";
+      calcExpr = total > 0 ? String(total) : "";
+      actualizarPreviewCalculadora();
     }
 
     function cerrarCalculadora() {
@@ -2069,52 +2157,119 @@
         activeCalcInput.classList.remove("calc-active");
         activeCalcInput = null;
       }
+      calcExpr = "";
       document.getElementById("calcKeypad").classList.add("hidden");
     }
 
     function initCalculadora() {
       document.querySelectorAll("input.calc-input").forEach((inp) => {
-        inp.addEventListener("focus", () => abrirCalculadoraParaInput(inp));
-        inp.addEventListener("click", () => abrirCalculadoraParaInput(inp));
+        inp.addEventListener("click", (e) => {
+          e.stopPropagation();
+          abrirCalculadoraParaInput(inp);
+        });
+      });
+
+      // Cerrar calculadora al tocar cualquier cuadro de texto o selector (teclado del sistema)
+      document.addEventListener(
+        "focusin",
+        (e) => {
+          const target = e.target;
+          if (!target) return;
+          if (target.closest && target.closest("#calcKeypad")) return;
+          if (!target.classList || !target.classList.contains("calc-input")) {
+            if (target.matches && target.matches("input, textarea, select")) {
+              cerrarCalculadora();
+            }
+          }
+        },
+        true
+      );
+
+      document.addEventListener(
+        "click",
+        (e) => {
+          const target = e.target;
+          if (!target) return;
+          if (target.closest && (target.closest("#calcKeypad") || target.closest(".calc-input") || target.closest(".quick-chips"))) {
+            return;
+          }
+          if (target.matches && target.matches("input:not(.calc-input), textarea, select")) {
+            cerrarCalculadora();
+          }
+        },
+        true
+      );
+
+      window.addEventListener("resize", () => {
+        const h = window.innerHeight;
+        if (h < lastViewportHeight - 100 && activeCalcInput) {
+          cerrarCalculadora();
+        }
+        lastViewportHeight = h;
       });
 
       document.getElementById("calcKeypad").addEventListener("click", (e) => {
-        const key = e.target.closest("[data-digit], [data-action]");
+        const key = e.target.closest("[data-digit], [data-op], [data-action]");
         if (!key || !activeCalcInput) return;
 
-        let current = String(activeCalcInput.value || "").replace(/[^0-9]/g, "");
         const digit = key.dataset.digit;
+        const op = key.dataset.op;
         const action = key.dataset.action;
 
         if (digit !== undefined) {
-          if (current === "" && (digit === "0" || digit === "00")) {
-            current = "0";
+          const parts = calcExpr.split(/[+-]/);
+          const lastPart = parts[parts.length - 1] || "";
+          if (lastPart === "" && (digit === "0" || digit === "00")) {
+            if (!calcExpr) calcExpr = "0";
+          } else if (lastPart === "0" && digit !== "00") {
+            calcExpr = calcExpr.slice(0, -1) + digit;
+          } else if (lastPart.length < 12) {
+            calcExpr += digit;
+          }
+          actualizarPreviewCalculadora();
+          return;
+        }
+
+        if (op !== undefined) {
+          if (!calcExpr) {
+            if (op === "+") calcExpr = "0+";
+            actualizarPreviewCalculadora();
+            return;
+          }
+          if (/[+-]$/.test(calcExpr)) {
+            calcExpr = calcExpr.slice(0, -1) + op;
           } else {
-            const next = current + digit;
-            current = next.slice(0, 12).replace(/^0+(?=\d)/, "");
+            calcExpr += op;
           }
-          if (CALC_PERCENT_FIELDS.has(activeCalcInput.id) && Number(current) > 100) {
-            current = "100";
-          }
-          activeCalcInput.value = current;
-          actualizarPreviewCalculadora(activeCalcInput);
+          actualizarPreviewCalculadora();
           return;
         }
 
         if (action === "backspace") {
-          current = current.slice(0, -1);
-          activeCalcInput.value = current;
-          actualizarPreviewCalculadora(activeCalcInput);
+          calcExpr = calcExpr.slice(0, -1);
+          actualizarPreviewCalculadora();
           return;
         }
 
         if (action === "clear") {
+          calcExpr = "";
           activeCalcInput.value = "";
-          actualizarPreviewCalculadora(activeCalcInput);
+          actualizarPreviewCalculadora();
+          return;
+        }
+
+        if (action === "equals") {
+          aplicarResultadoCalculadora();
+          return;
+        }
+
+        if (action === "cancel") {
+          cerrarCalculadora();
           return;
         }
 
         if (action === "done") {
+          aplicarResultadoCalculadora();
           cerrarCalculadora();
         }
       });
@@ -2497,7 +2652,7 @@
       document.getElementById("cfgGananciaBebidas").value = getPctGananciaVenta("gaseosas_alcohol");
       document.getElementById("cfgGananciaMedicamentos").value = getPctGananciaVenta("medicamentos");
 
-      setTipoPago(appConfig.defaultPago || "contado");
+      setTipoPago(appConfig.defaultPago || "contado", { skipTimer: true });
     }
 
     function actualizarEstadoCuentaUI(pendientesCount = 0) {
@@ -2639,7 +2794,7 @@
       const facturasPendientes = facturas.filter((f) => !f.pagada);
       const saldoPendiente = facturasPendientes.reduce((acc, f) => acc + f.pendienteFactura, 0);
       const ultimaFechaPendiente = facturasPendientes.length
-        ? Math.min(...facturasPendientes.map((f) => f.createdAt))
+        ? Math.max(...facturasPendientes.map((f) => f.createdAt))
         : null;
 
       return {
@@ -2673,9 +2828,9 @@
         .sort((a, b) => {
           if (a.saldo > 0 && b.saldo <= 0) return -1;
           if (a.saldo <= 0 && b.saldo > 0) return 1;
-          const fa = a.ultimaFechaPendiente ?? Infinity;
-          const fb = b.ultimaFechaPendiente ?? Infinity;
-          return fa - fb || a.nombre.localeCompare(b.nombre);
+          const fa = a.ultimaFechaPendiente ?? 0;
+          const fb = b.ultimaFechaPendiente ?? 0;
+          return fb - fa || a.nombre.localeCompare(b.nombre);
         });
     }
 
@@ -3381,7 +3536,6 @@
       inputMonto.value = pagoInfo.saldoPendiente;
       inputMonto.max = pagoInfo.saldoPendiente;
       document.getElementById("modalAbonoProveedor").classList.remove("hidden");
-      setTimeout(() => abrirCalculadoraParaInput(inputMonto), 60);
     }
 
     async function renderDetalleContacto(tipo, id, soloPendiente = false) {
@@ -3534,7 +3688,7 @@
 
         const gastosProv = egresos
           .filter((e) => e.proveedorId === id)
-          .sort((a, b) => a.createdAt - b.createdAt);
+          .sort((a, b) => b.createdAt - a.createdAt);
         const totalProv = gastosProv.reduce((acc, e) => acc + Number(e.valor || 0), 0);
         const saldoProv = gastosProv.reduce((acc, e) => acc + getInfoPagoGasto(e, pagosEgresos).saldoPendiente, 0);
         const pagadoProv = Math.max(0, totalProv - saldoProv);
@@ -3554,8 +3708,7 @@
         if (!gastosProv.length) {
           gastosProvEl.innerHTML = `<div class="empty">No hay compras o gastos vinculados a este proveedor todavía.</div>`;
         } else {
-          gastosProvEl.innerHTML = [...gastosProv]
-            .sort((a, b) => b.createdAt - a.createdAt)
+          gastosProvEl.innerHTML = gastosProv
             .map((g) => {
               const info = getInfoPagoGasto(g, pagosEgresos);
               const resta = info.saldoPendiente;
@@ -3601,7 +3754,7 @@
       const estadosPorCliente = Object.fromEntries(clientesConSaldo.map((c) => [c.id, c]));
       const totalPorCobrar = clientesConSaldo.reduce((acc, c) => acc + c.saldo, 0);
 
-      // Orden FIFO: más antiguo primero
+      // Más nuevo primero
       const pendientesPorPagar = egresos
         .map((e) => {
           const info = getInfoPagoGasto(e, pagosEgresos);
@@ -3617,7 +3770,7 @@
           };
         })
         .filter((e) => e.saldoPendiente > 0)
-        .sort((a, b) => a.createdAt - b.createdAt);
+        .sort((a, b) => b.createdAt - a.createdAt);
 
       const totalPorPagar = pendientesPorPagar.reduce((acc, e) => acc + e.saldoPendiente, 0);
 
@@ -3708,7 +3861,7 @@
 
       document.getElementById("heroTotalPorCobrar").textContent = money(totalPorCobrar);
       document.getElementById("heroSubPorCobrar").textContent =
-        `${deudores.length} ${deudores.length === 1 ? "Cliente" : "Clientes"} con saldo · Orden FIFO`;
+        `${deudores.length} ${deudores.length === 1 ? "Cliente" : "Clientes"} con saldo`;
       document.getElementById("badgeCountPorCobrar").textContent = String(deudores.length);
 
       const qCobrar = document.getElementById("buscarPorCobrar").value.trim().toLowerCase();
@@ -3741,7 +3894,7 @@
 
       document.getElementById("heroTotalPorPagar").textContent = money(totalPorPagar);
       document.getElementById("heroSubPorPagar").textContent =
-        `${pendientesPorPagar.length} ${pendientesPorPagar.length === 1 ? "Cuenta pendiente" : "Cuentas pendientes"} · Orden FIFO`;
+        `${pendientesPorPagar.length} ${pendientesPorPagar.length === 1 ? "Cuenta pendiente" : "Cuentas pendientes"}`;
       document.getElementById("badgeCountPorPagar").textContent = String(pendientesPorPagar.length);
 
       const qPagar = document.getElementById("buscarPorPagar").value.trim().toLowerCase();
@@ -3949,6 +4102,7 @@
 
     window.cerrarPaneles = function () {
       cerrarCalculadora();
+      limpiarTemporizadorFiado();
       document.getElementById("panelDetalleItem").classList.add("hidden");
       document.getElementById("panelDetalleCliente").classList.add("hidden");
       document.getElementById("panelVenta").classList.add("hidden");
@@ -3978,13 +4132,14 @@
     };
 
     function prepararCamposNuevaVenta() {
+      limpiarTemporizadorFiado();
       document.getElementById("ventaCategoria").value = "venta_general";
       document.getElementById("ventaValor").value = "";
       document.getElementById("ventaObservacion").value = "";
       document.getElementById("buscarClienteVenta").value = "";
       document.getElementById("ventaCliente").value = "";
       document.getElementById("ventaAbonoInicial").value = "";
-      setTipoPago(appConfig.defaultPago || "contado");
+      setTipoPago(appConfig.defaultPago || "contado", { skipTimer: true });
     }
 
     window.abrirPanelVenta = async function (itemEditar = null) {
@@ -4006,7 +4161,7 @@
         document.getElementById("ventaCategoria").value = itemEditar.categoriaId || "venta_general";
         document.getElementById("ventaValor").value = itemEditar.valor;
         document.getElementById("ventaObservacion").value = itemEditar.observacion || "";
-        setTipoPago(itemEditar.tipoPago || "contado");
+        setTipoPago(itemEditar.tipoPago || "contado", { skipTimer: true });
         document.getElementById("ventaCliente").value = itemEditar.clienteId || "";
         document.getElementById("ventaAbonoInicial").value = itemEditar.abonoInicial || "";
         document.getElementById("bloqueAbonoInicialVenta").classList.toggle("hidden", (itemEditar.tipoPago || "contado") !== "fiado");
@@ -4021,7 +4176,6 @@
       }
 
       document.getElementById("panelVenta").classList.remove("hidden");
-      setTimeout(() => abrirCalculadoraParaInput(document.getElementById("ventaValor")), 70);
     };
 
     function setEstadoPagoGasto(estado) {
@@ -4107,7 +4261,6 @@
       }
 
       document.getElementById("panelGasto").classList.remove("hidden");
-      setTimeout(() => abrirCalculadoraParaInput(document.getElementById("egresoValor")), 70);
     };
 
     window.abrirPanelAbono = async function (clienteId = "", facturaId = "", itemEditar = null) {
@@ -4133,7 +4286,6 @@
       }
 
       document.getElementById("panelAbono").classList.remove("hidden");
-      setTimeout(() => abrirCalculadoraParaInput(document.getElementById("abonoValor")), 70);
     };
 
     window.editarMovimiento = async function (storeName, id) {
@@ -4164,7 +4316,7 @@
       await renderTodo();
     };
 
-    function setTipoPago(tipo) {
+    function setTipoPago(tipo, opts = {}) {
       tipoPagoActual = tipo;
       const btnContado = document.getElementById("btnContado");
       const btnFiado = document.getElementById("btnFiado");
@@ -4176,6 +4328,12 @@
       bloqueCliente.classList.toggle("hidden", tipo !== "fiado");
       if (bloqueAbonoInicial) {
         bloqueAbonoInicial.classList.toggle("hidden", tipo !== "fiado");
+      }
+
+      if (tipo === "fiado") {
+        if (!opts.skipTimer) programarReversionFiadoAContado();
+      } else {
+        limpiarTemporizadorFiado();
       }
     }
 
@@ -4197,15 +4355,20 @@
         const input = document.getElementById(targetId);
         if (btn.dataset.clear) {
           input.value = "";
-          actualizarPreviewCalculadora(input);
-          abrirCalculadoraParaInput(input);
+          if (activeCalcInput === input) {
+            calcExpr = "";
+            actualizarPreviewCalculadora();
+          }
           return;
         }
         const addVal = Number(btn.dataset.add || 0);
         const current = Number(input.value || 0);
-        input.value = String(current + addVal).slice(0, 12);
-        actualizarPreviewCalculadora(input);
-        abrirCalculadoraParaInput(input);
+        const next = String(Math.min(999999999999, current + addVal));
+        input.value = next;
+        if (activeCalcInput === input) {
+          calcExpr = next;
+          actualizarPreviewCalculadora();
+        }
       });
     });
 
@@ -4258,6 +4421,10 @@
 
     document.getElementById("btnContado").addEventListener("click", () => setTipoPago("contado"));
     document.getElementById("btnFiado").addEventListener("click", () => setTipoPago("fiado"));
+
+    document.getElementById("panelVenta").addEventListener("input", () => {
+      if (tipoPagoActual === "fiado") programarReversionFiadoAContado();
+    });
 
     document.getElementById("btnGastoPagado").addEventListener("click", () => setEstadoPagoGasto("pagado"));
     document.getElementById("btnGastoPendiente").addEventListener("click", () => setEstadoPagoGasto("pendiente"));
@@ -4348,7 +4515,9 @@
     });
 
     async function procesarGuardadoVenta(mostrarConfirmacionOtra = false) {
+      aplicarResultadoCalculadora();
       cerrarCalculadora();
+      limpiarTemporizadorFiado();
       const categoriaId = document.getElementById("ventaCategoria").value || "venta_general";
       const valor = Number(document.getElementById("ventaValor").value);
       const observacion = document.getElementById("ventaObservacion").value.trim();
@@ -4438,7 +4607,6 @@
 
     document.getElementById("btnPrepararOtraVenta").addEventListener("click", () => {
       document.getElementById("confirmacionVentaOtra").classList.add("hidden");
-      setTimeout(() => abrirCalculadoraParaInput(document.getElementById("ventaValor")), 40);
     });
 
     document.getElementById("formVenta").addEventListener("submit", async (e) => {
@@ -4460,20 +4628,28 @@
       if (topeAbonoActual > 0) {
         const inp = document.getElementById("abonoValor");
         inp.value = String(topeAbonoActual);
-        actualizarPreviewCalculadora(inp);
+        if (activeCalcInput === inp) {
+          calcExpr = String(topeAbonoActual);
+          actualizarPreviewCalculadora();
+        }
       }
     });
 
     document.getElementById("btnAbonarMitadSaldo").addEventListener("click", () => {
       if (topeAbonoActual >= 2) {
         const inp = document.getElementById("abonoValor");
-        inp.value = String(Math.round(topeAbonoActual / 2));
-        actualizarPreviewCalculadora(inp);
+        const mitad = String(Math.round(topeAbonoActual / 2));
+        inp.value = mitad;
+        if (activeCalcInput === inp) {
+          calcExpr = mitad;
+          actualizarPreviewCalculadora();
+        }
       }
     });
 
     document.getElementById("formAbono").addEventListener("submit", async (e) => {
       e.preventDefault();
+      aplicarResultadoCalculadora();
       cerrarCalculadora();
       const clienteId = document.getElementById("abonoCliente").value;
       const facturaId = document.getElementById("abonoFacturaTarget").value || null;
@@ -4575,6 +4751,7 @@
 
     document.getElementById("formAbonoProveedor").addEventListener("submit", async (e) => {
       e.preventDefault();
+      aplicarResultadoCalculadora();
       cerrarCalculadora();
       if (!egresoAbonoProveedorActual) return;
       const extra = Number(document.getElementById("inputAbonoProveedorMonto").value);
@@ -4617,6 +4794,7 @@
     });
 
     async function procesarGuardadoGasto(mostrarConfirmacionOtro = false) {
+      aplicarResultadoCalculadora();
       cerrarCalculadora();
       let categoriaId = document.getElementById("egresoCategoria").value || "operacion_varios";
       if (estadoPagoGastoActual === "pendiente" && categoriaId === "consumo_interno") {
@@ -4732,7 +4910,6 @@
 
     document.getElementById("btnPrepararOtroGasto").addEventListener("click", () => {
       document.getElementById("confirmacionGastoOtro").classList.add("hidden");
-      setTimeout(() => abrirCalculadoraParaInput(document.getElementById("egresoValor")), 40);
     });
 
     document.getElementById("formEgreso").addEventListener("submit", async (e) => {
@@ -4746,6 +4923,7 @@
 
     document.getElementById("formConfig").addEventListener("submit", async (e) => {
       e.preventDefault();
+      aplicarResultadoCalculadora();
       cerrarCalculadora();
       const ganGen = Math.max(0, Math.min(100, Number(document.getElementById("cfgGananciaGeneral").value) || 0));
       appConfig = {
