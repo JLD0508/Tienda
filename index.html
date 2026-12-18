@@ -1994,8 +1994,6 @@
       "cfgGananciaMedicamentos"
     ]);
 
-    const FIADO_AUTO_REVERT_MS = 60000;
-
     let db = null;
     let tipoPagoActual = "contado";
     let estadoPagoGastoActual = "pagado";
@@ -2009,7 +2007,6 @@
 
     let activeCalcInput = null;
     let calcExpr = "";
-    let fiadoRevertTimer = null;
     let lastViewportHeight = window.innerHeight;
 
     let currentFirebaseUser = null;
@@ -2066,29 +2063,6 @@
         a.getMonth() === b.getMonth() &&
         a.getDate() === b.getDate()
       );
-    }
-
-    /* --- Temporizador: revertir fiado a contado si no se completa la venta --- */
-    function limpiarTemporizadorFiado() {
-      if (fiadoRevertTimer) {
-        clearTimeout(fiadoRevertTimer);
-        fiadoRevertTimer = null;
-      }
-    }
-
-    function programarReversionFiadoAContado() {
-      limpiarTemporizadorFiado();
-      if (editandoMovimiento && editandoMovimiento.store === "ventas") return;
-      fiadoRevertTimer = setTimeout(() => {
-        const panelVenta = document.getElementById("panelVenta");
-        if (!panelVenta || panelVenta.classList.contains("hidden")) return;
-        if (tipoPagoActual !== "fiado") return;
-        setTipoPago("contado", { skipTimer: true });
-        document.getElementById("buscarClienteVenta").value = "";
-        document.getElementById("ventaCliente").value = "";
-        document.getElementById("ventaAbonoInicial").value = "";
-        showToast("Venta cambiada a contado por inactividad");
-      }, FIADO_AUTO_REVERT_MS);
     }
 
     /* --- Calculadora con suma y resta en WebView --- */
@@ -2652,7 +2626,7 @@
       document.getElementById("cfgGananciaBebidas").value = getPctGananciaVenta("gaseosas_alcohol");
       document.getElementById("cfgGananciaMedicamentos").value = getPctGananciaVenta("medicamentos");
 
-      setTipoPago(appConfig.defaultPago || "contado", { skipTimer: true });
+      setTipoPago(appConfig.defaultPago || "contado");
     }
 
     function actualizarEstadoCuentaUI(pendientesCount = 0) {
@@ -4102,7 +4076,6 @@
 
     window.cerrarPaneles = function () {
       cerrarCalculadora();
-      limpiarTemporizadorFiado();
       document.getElementById("panelDetalleItem").classList.add("hidden");
       document.getElementById("panelDetalleCliente").classList.add("hidden");
       document.getElementById("panelVenta").classList.add("hidden");
@@ -4132,14 +4105,13 @@
     };
 
     function prepararCamposNuevaVenta() {
-      limpiarTemporizadorFiado();
       document.getElementById("ventaCategoria").value = "venta_general";
       document.getElementById("ventaValor").value = "";
       document.getElementById("ventaObservacion").value = "";
       document.getElementById("buscarClienteVenta").value = "";
       document.getElementById("ventaCliente").value = "";
       document.getElementById("ventaAbonoInicial").value = "";
-      setTipoPago(appConfig.defaultPago || "contado", { skipTimer: true });
+      setTipoPago(appConfig.defaultPago || "contado");
     }
 
     window.abrirPanelVenta = async function (itemEditar = null) {
@@ -4161,7 +4133,7 @@
         document.getElementById("ventaCategoria").value = itemEditar.categoriaId || "venta_general";
         document.getElementById("ventaValor").value = itemEditar.valor;
         document.getElementById("ventaObservacion").value = itemEditar.observacion || "";
-        setTipoPago(itemEditar.tipoPago || "contado", { skipTimer: true });
+        setTipoPago(itemEditar.tipoPago || "contado");
         document.getElementById("ventaCliente").value = itemEditar.clienteId || "";
         document.getElementById("ventaAbonoInicial").value = itemEditar.abonoInicial || "";
         document.getElementById("bloqueAbonoInicialVenta").classList.toggle("hidden", (itemEditar.tipoPago || "contado") !== "fiado");
@@ -4316,7 +4288,7 @@
       await renderTodo();
     };
 
-    function setTipoPago(tipo, opts = {}) {
+    function setTipoPago(tipo) {
       tipoPagoActual = tipo;
       const btnContado = document.getElementById("btnContado");
       const btnFiado = document.getElementById("btnFiado");
@@ -4328,12 +4300,6 @@
       bloqueCliente.classList.toggle("hidden", tipo !== "fiado");
       if (bloqueAbonoInicial) {
         bloqueAbonoInicial.classList.toggle("hidden", tipo !== "fiado");
-      }
-
-      if (tipo === "fiado") {
-        if (!opts.skipTimer) programarReversionFiadoAContado();
-      } else {
-        limpiarTemporizadorFiado();
       }
     }
 
@@ -4421,10 +4387,6 @@
 
     document.getElementById("btnContado").addEventListener("click", () => setTipoPago("contado"));
     document.getElementById("btnFiado").addEventListener("click", () => setTipoPago("fiado"));
-
-    document.getElementById("panelVenta").addEventListener("input", () => {
-      if (tipoPagoActual === "fiado") programarReversionFiadoAContado();
-    });
 
     document.getElementById("btnGastoPagado").addEventListener("click", () => setEstadoPagoGasto("pagado"));
     document.getElementById("btnGastoPendiente").addEventListener("click", () => setEstadoPagoGasto("pendiente"));
@@ -4517,7 +4479,6 @@
     async function procesarGuardadoVenta(mostrarConfirmacionOtra = false) {
       aplicarResultadoCalculadora();
       cerrarCalculadora();
-      limpiarTemporizadorFiado();
       const categoriaId = document.getElementById("ventaCategoria").value || "venta_general";
       const valor = Number(document.getElementById("ventaValor").value);
       const observacion = document.getElementById("ventaObservacion").value.trim();
